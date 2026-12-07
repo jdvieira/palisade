@@ -20,6 +20,7 @@ export function forwardSpec(game: Game, ports: PortSet): ForwardPort[] {
       return [{ port: ports.game, proto: "tcp", label: "game" }];
     case Game.BEDROCK:
       return [
+        { port: ports.game, proto: "tcp", label: "NetherNet signaling" },
         { port: ports.game, proto: "udp", label: "game (IPv4)" },
         { port: ports.rawSocket, proto: "udp", label: "game (IPv6)" },
       ];
