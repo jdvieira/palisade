@@ -1045,6 +1045,9 @@ function buildBedrockSpec(input: RuntimeSpecInput): Docker.ContainerCreateOption
     `SERVER_NAME=${input.sessionName}`,
     `SERVER_PORT=${ports.game}`, // IPv4 UDP
     `SERVER_PORT_V6=${ports.rawSocket}`, // IPv6 UDP
+    // NetherNet (the only transport since 1.26.6x) signals over TCP on the game port, then
+    // negotiates gameplay UDP; pin that UDP to the game port so its forward/binding applies.
+    `SERVER_UDP_PORTS=${ports.game}`,
     `MAX_PLAYERS=${input.maxPlayers}`,
     `LEVEL_NAME=world`,
     `LEVEL_TYPE=${input.map}`, // DEFAULT / FLAT / LEGACY
@@ -1065,6 +1068,7 @@ function buildBedrockSpec(input: RuntimeSpecInput): Docker.ContainerCreateOption
       ? {}
       : {
           ExposedPorts: {
+            [portKey(ports.game, "tcp")]: {},
             [portKey(ports.game, "udp")]: {},
             [portKey(ports.rawSocket, "udp")]: {},
           },
@@ -1075,6 +1079,7 @@ function buildBedrockSpec(input: RuntimeSpecInput): Docker.ContainerCreateOption
         ? { NetworkMode: "host" }
         : {
             PortBindings: {
+              [portKey(ports.game, "tcp")]: [{ HostPort: String(ports.game) }],
               [portKey(ports.game, "udp")]: [{ HostPort: String(ports.game) }],
               [portKey(ports.rawSocket, "udp")]: [{ HostPort: String(ports.rawSocket) }],
             },

@@ -1,8 +1,8 @@
 # Minecraft (Bedrock)
 
-**Image:** `itzg/minecraft-bedrock-server:latest` (by itzg — downloads Mojang's native Bedrock server on boot) · **Ports (defaults):** 19132/udp game (IPv4), 19133/udp game (IPv6)
+**Image:** `itzg/minecraft-bedrock-server:latest` (by itzg — downloads Mojang's native Bedrock server on boot) · **Ports (defaults):** 19132/tcp NetherNet signaling, 19132/udp game (IPv4), 19133/udp game (IPv6)
 
-**Join:** In Minecraft Bedrock: Play → Servers → Add Server — address = the server IP, port = 19132. Works from phones, consoles, and Win10/11. Online, friends use your public IP (forward UDP 19132).
+**Join:** In Minecraft Bedrock: Play → Servers → Add Server — address = the server IP, port = 19132. Works from phones, consoles, and Win10/11. Online, friends use your public IP (forward TCP + UDP 19132).
 
 **Admin:** None — Bedrock has no RCON; the console is stdin-only, so the panel hides the Console tab and there is no admin password field. Save-on-stop and broadcast are no-ops. Access control is the allow-list (add each player's gamertag).
 
@@ -11,6 +11,7 @@ Small and quick: the image is ~191 MB, there is no SteamCMD/Wine, and a fresh se
 
 ## Gotchas
 - Permissions: unlike the Java image, the Bedrock image does NOT chown `/data` itself — it drops to its UID/GID and immediately writes, which crashed on a fresh root-owned instance dir ("mkdir: cannot create directory '/data/.tmp': Permission denied"). Palisade now chowns the instance root to the runtime user before every Bedrock start, so this is handled — but don't hand-create instance dirs as root.
+- NetherNet is the only working transport since server 1.26.66 (it logs a TRANSPORT TYPE ERROR on `raknet`). It handshakes over TCP on the game port, then carries gameplay over UDP, which Palisade pins to the game port (`SERVER_UDP_PORTS`). A forward or firewall rule that only allows UDP 19132 lets clients see the server but never join.
 - No RCON also means no live console and no remote commands — anything interactive needs `docker attach`/`send-command` on the container.
 - "Mods" here are add-ons (behavior/resource packs), not Java mods: upload a `.mcpack`/`.mcaddon` on the Mods tab and Palisade unzips it, parses each manifest, copies it to `behavior_packs`/`resource_packs`, and activates it in the world's `world_behavior_packs.json`/`world_resource_packs.json`. Removing a pack de-registers it.
 - There is no public server browser — players add the server by IP; the server name appears in their saved list.
