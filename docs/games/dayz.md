@@ -15,7 +15,7 @@ Palisade signs that account in to Steam only to download: on the server's first 
 The first start downloads about 3 GB before the server launches, so it stays in Starting for a few minutes. Palisade writes `serverDZ.cfg` from the server's settings before every start: name, passwords, player cap, map and the Settings tab. Edit those in Palisade rather than in the file, which is rewritten each start.
 
 ## Maps
-Chernarus, Livonia and Sakhal are the mission templates the server ships. Each keeps its own world under `mpmissions/<template>/storage_1`, so switching maps and back resumes the old world. Sakhal and Livonia need players who own those DLCs.
+Chernarus, Livonia, Sakhal and Nasdara are the official mission templates. The Linux server download leaves them out, so Palisade installs them from Bohemia's [DayZ-Central-Economy](https://github.com/BohemiaInteractive/DayZ-Central-Economy) repo on first start (existing map folders are never overwritten). Each keeps its own world under `mpmissions/<template>/storage_1`, so switching maps and back resumes the old world. Sakhal and Livonia need players who own those DLCs, and Nasdara may too.
 
 ## Gotchas
 - **Backups hold the `mpmissions` folder:** each map's persistent world plus its loot economy (`types.xml` and the other XML files).

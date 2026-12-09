@@ -24,6 +24,7 @@ import {
   DISK_INSTALL_MB,
   GAME_LABELS,
   needsSteamAccount,
+  DAYZ_OFFICIAL_MAPS,
   ADMIN_PASSWORD_META,
   JOIN_PASSWORD_META,
   MAX_PLAYERS_BY_GAME,
@@ -69,6 +70,7 @@ import { moveGamePort, palworldWinePortIssue, portsFor, serverPortSet } from "..
 import { conanScheduleError } from "../catalog/conan.catalog";
 import { HostPaths, LocalPaths } from "../common/paths";
 import { SteamAccountsService } from "../steamaccounts/steam-accounts.service";
+import { ensureDayzMissions, missingDayzMissions } from "./dayz-missions";
 import { gameUpdateMode } from "../updates/game-update-mode";
 import { parseAcfBuildId } from "../updates/updates.service";
 import { containerName } from "../common/naming";
@@ -350,6 +352,23 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
       label,
     );
     await this.events.emit({ type: EventType.InstallFinished, message: `"${server.name}": ${label} is up to date`, serverId: server.id });
+  }
+
+  /** The Linux DayZ depot has no mission folders; fetch Bohemia's official ones.
+   *  A failed fetch only blocks the start when the chosen map is the one missing. */
+  private async installDayzMissions(server: { id: string; name: string; map: string | null }): Promise<void> {
+    const dir = join(LocalPaths.instanceRoot(server.id), "gamefiles");
+    try {
+      const installed = await ensureDayzMissions(dir);
+      if (installed.length) this.logger.log(`"${server.name}": installed DayZ missions ${installed.join(", ")}`);
+    } catch (e) {
+      const missing = await missingDayzMissions(dir);
+      const chosen = server.map || DAYZ_OFFICIAL_MAPS[0];
+      if (missing.includes(chosen)) {
+        throw new Error(`Couldn't download the DayZ map files from GitHub (${(e as Error).message}). Try starting again.`);
+      }
+      this.logger.warn(`"${server.name}": couldn't fetch other DayZ missions: ${(e as Error).message}`);
+    }
   }
 
   /** The captured log / console for the current run (survives refresh + tab
@@ -1504,6 +1523,7 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
       // for the first server, or if this instance is already installed).
       await this.installer.prepareGameFiles(id, game);
       if (needsSteamAccount(game)) await this.downloadWithSteamAccount(server);
+      if (game === Game.DAYZ) await this.installDayzMissions(server);
       // Cluster members share one transfer dir (mounted into each); ensure it
       // exists and is writable by the server's runtime user before launch.
       if (server.cluster) {
