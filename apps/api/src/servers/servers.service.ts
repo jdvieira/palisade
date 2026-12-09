@@ -354,12 +354,15 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
     await this.events.emit({ type: EventType.InstallFinished, message: `"${server.name}": ${label} is up to date`, serverId: server.id });
   }
 
+  /** Swappable so the fake-Docker lifecycle tests stay offline. */
+  fetchDayzMissions: (gamefilesDir: string) => Promise<string[]> = ensureDayzMissions;
+
   /** The Linux DayZ depot has no mission folders; fetch Bohemia's official ones.
    *  A failed fetch only blocks the start when the chosen map is the one missing. */
   private async installDayzMissions(server: { id: string; name: string; map: string | null }): Promise<void> {
     const dir = join(LocalPaths.instanceRoot(server.id), "gamefiles");
     try {
-      const installed = await ensureDayzMissions(dir);
+      const installed = await this.fetchDayzMissions(dir);
       if (installed.length) this.logger.log(`"${server.name}": installed DayZ missions ${installed.join(", ")}`);
     } catch (e) {
       const missing = await missingDayzMissions(dir);

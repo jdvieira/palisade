@@ -275,6 +275,8 @@ export async function makeService(row: ServerRow, docker: FakeDocker) {
     undefined, // portforwards
     { downloadApp: noop } as never, // steamAccounts
   );
+  // DayZ's start fetches mission folders from GitHub; keep the fake lifecycle offline.
+  service.fetchDayzMissions = async () => [];
   return { service, prisma, sm, events, emitted };
 }
 
