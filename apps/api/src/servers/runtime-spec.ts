@@ -60,6 +60,7 @@ import { LIF_SKILLCAP_GROUPS } from "../catalog/lif.catalog";
 import { TERRARIA_CLI_KEYS } from "../catalog/terraria.catalog";
 import { FACTORIO_ENV_KEYS } from "../catalog/factorio.catalog";
 import { DRAGONWILDS_AUTOSAVE_KEY, DRAGONWILDS_EXTRA_ARGS_KEY } from "../catalog/dragonwilds.catalog";
+import { DAYZ_MOTD_KEY } from "../catalog/dayz.catalog";
 import { containerName } from "../common/naming";
 import { targetNetwork } from "../common/shared-network";
 import { loadEnv } from "../config/env";
@@ -3080,14 +3081,24 @@ export function renderDayzConfig(input: {
     ["storageAutoFix", 1],
     // Required: without it the Linux server prints "Server creation failed" and quits.
     ["instanceId", 1],
+    // Read the map's cfggameplay.json: it carries each map's own lighting, restricted
+    // areas and building rules, plus the Gameplay settings Palisade patches into it.
+    ["enableCfgGameplayFile", 1],
   ];
+  let motd: string[] = [];
   for (const def of input.catalog.settings) {
+    if (def.noEmit) continue; // gameplay/economy settings live in the mission folder
     const raw = input.config.values?.[def.key] ?? def.default;
-    const value =
-      typeof raw === "boolean" ? (raw ? 1 : 0) : def.type === "string" ? str(raw) : Number(raw);
+    if (def.key === DAYZ_MOTD_KEY) {
+      motd = String(raw ?? "").split("|").map((m) => m.trim()).filter(Boolean);
+      continue;
+    }
+    const isText = def.type === "string" || (def.type === "enum" && !/^-?\d+(\.\d+)?$/.test(String(raw)));
+    const value = typeof raw === "boolean" ? (raw ? 1 : 0) : isText ? str(raw) : Number(raw);
     if (typeof value === "number" && !Number.isFinite(value)) continue;
     lines.push([def.key, value]);
   }
+  const motdLine = motd.length ? `motd[] = { ${motd.map(str).join(", ")} };\n` : "";
   const mission = `class Missions\n{\n    class DayZ\n    {\n        template = ${str(input.mission)};\n    };\n};\n`;
-  return `${lines.map(([k, v]) => `${k} = ${v};`).join("\n")}\n\n${mission}`;
+  return `${lines.map(([k, v]) => `${k} = ${v};`).join("\n")}\n${motdLine}\n${mission}`;
 }

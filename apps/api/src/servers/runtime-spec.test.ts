@@ -1530,9 +1530,30 @@ describe("buildContainerSpec + renderDayzConfig (DayZ, Palisade-downloaded)", ()
     // Without instanceId the Linux server quits with "Server creation failed".
     expect(cfg).toContain("instanceId = 1;");
     expect(cfg).toContain("disable3rdPerson = 1;");
-    expect(cfg).toContain("disablePersonalLight = 1;");
     expect(cfg).toContain("serverTimeAcceleration = 6;");
     expect(cfg).toContain('serverTime = "SystemTime";');
     expect(cfg).toContain('template = "dayzOffline.chernarusplus";');
+    // The map's cfggameplay.json is read; gameplay/economy settings go there, not here.
+    expect(cfg).toContain("enableCfgGameplayFile = 1;");
+    expect(cfg).not.toMatch(/disablePersonalLight|lightingConfig|gp\.|ce\./);
+    expect(cfg).toContain('timeStampFormat = "Short";');
+    expect(cfg).not.toContain("motd[]");
+  });
+
+  it("writes the chat messages as DayZ's motd[] list", async () => {
+    const { renderDayzConfig } = await import("./runtime-spec");
+    const { DAYZ_CATALOG } = await import("../catalog/dayz.catalog");
+    const cfg = renderDayzConfig({
+      hostname: "s",
+      serverPassword: "",
+      adminPassword: "",
+      maxPlayers: 10,
+      mission: "dayzOffline.sakhal",
+      queryPort: 27016,
+      catalog: DAYZ_CATALOG,
+      config: { values: { motd: 'Welcome! | Be "nice" |  ', motdInterval: 120 } },
+    });
+    expect(cfg).toContain('motd[] = { "Welcome!", "Be nice" };');
+    expect(cfg).toContain("motdInterval = 120;");
   });
 });

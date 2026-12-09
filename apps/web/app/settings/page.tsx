@@ -975,6 +975,10 @@ const IMAGE_CREDITS: { game: Game; maintainer: string; url: string }[] = [
   { game: Game.CS2, maintainer: "joedwards32", url: "https://github.com/joedwards32/CS2" },
   { game: Game.DST, maintainer: "Jamesits", url: "https://github.com/Jamesits/docker-dst-server" },
   { game: Game.DRAGONWILDS, maintainer: "blckassassin", url: "https://github.com/blckassassin/unraid-game-servers" },
+  // DayZ runs the server straight from the SteamCMD image; Palisade downloads it
+  // with a shared Steam account and adds the map files from Bohemia.
+  { game: Game.DAYZ, maintainer: "steamcmd", url: "https://github.com/steamcmd/docker" },
+  { game: Game.DAYZ, maintainer: "Bohemia Interactive (map files)", url: "https://github.com/BohemiaInteractive/DayZ-Central-Economy" },
 ];
 
 function CreditsCard() {
