@@ -30,6 +30,9 @@ export const LocalPaths = {
   instanceRoot(serverId: string): string {
     return `${loadEnv().DATA_DIR}/instances/${serverId}`;
   },
+  steamWork(runId: string): string {
+    return `${loadEnv().DATA_DIR}/steam-work/${runId}`;
+  },
   /**
    * The save/config subpaths inside an instance that a backup must capture (relative
    * to the instance root). Most games have one; some need several. A subpath that
@@ -155,5 +158,8 @@ export const HostPaths = {
   },
   backups(serverId: string): string {
     return `${hostDataDir()}/backups/${serverId}`;
+  },
+  steamWork(runId: string): string {
+    return `${hostDataDir()}/steam-work/${runId}`;
   },
 };

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { usePathname } from "next/navigation";
-import { LogOut, Boxes, CalendarClock, Settings } from "lucide-react";
+import { LogOut, Boxes, CalendarClock, KeyRound, Settings } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useRole } from "@/lib/use-role";
 import { useMe } from "@/lib/use-me";
@@ -48,6 +48,9 @@ export function AppHeader() {
                   <CalendarClock className="hidden h-4 w-4 sm:block" /> Schedules
                 </NavLink>
               )}
+              <NavLink href="/steam" active={pathname.startsWith("/steam")}>
+                <KeyRound className="hidden h-4 w-4 sm:block" /> Steam
+              </NavLink>
               {role === "admin" && (
                 <NavLink href="/settings" active={pathname.startsWith("/settings")}>
                   <Settings className="hidden h-4 w-4 sm:block" /> Settings
