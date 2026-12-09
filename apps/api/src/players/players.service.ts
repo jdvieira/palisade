@@ -32,11 +32,12 @@ const A2S_GAMES = new Set<Game>([
   Game.ETS2,
   Game.RUST,
   Game.CS2, // standard A2S on the game/query UDP port
+  Game.DAYZ, // A2S on steamQueryPort (verified live: name, map, players/max)
 ]);
 
 /**
  * Live player counts for running servers. Strategy per game:
- * - Steam A2S_INFO on the query port (no credentials needed) for the six games above.
+ * - Steam A2S_INFO on the query port (no credentials needed) for the games above.
  * - Bedrock: GET /v1/join on the game port (TCP, NetherNet servers), falling back
  *   to a RakNet unconnected ping for older RakNet servers.
  * - RCON for the games with no usable query protocol: ASA (EOS — no A2S), Palworld,
