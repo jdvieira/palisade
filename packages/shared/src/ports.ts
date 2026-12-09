@@ -122,6 +122,11 @@ export function forwardSpec(game: Game, ports: PortSet): ForwardPort[] {
       ];
     case Game.DRAGONWILDS:
       return [{ port: ports.game, proto: "udp", label: "game" }];
+    case Game.DAYZ:
+      return [
+        { port: ports.game, proto: "udp", label: "game" },
+        { port: ports.query, proto: "udp", label: "query (server browser)" },
+      ];
     default:
       // ARK family + Conan: game + raw socket + query, all UDP.
       return [
@@ -143,6 +148,7 @@ export const INDEPENDENT_QUERY_PORT: ReadonlySet<Game> = new Set([
   Game.VRISING,
   Game.SOTF,
   Game.RUST,
+  Game.DAYZ,
 ]);
 
 export interface ConsolePortSpec {

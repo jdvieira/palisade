@@ -127,6 +127,9 @@ export const LocalPaths = {
       case Game.DRAGONWILDS:
         // Saved/SaveGames with a capital G (the wiki spells it "Savegames"; verified live).
         return ["gamefiles/RSDragonwilds/Saved/SaveGames"];
+      case Game.DAYZ:
+        // Each mission's storage_1 (the persistent world) plus its economy XMLs.
+        return ["gamefiles/mpmissions"];
       default:
         return ["ShooterGame/Saved"]; // ASA (POK)
     }

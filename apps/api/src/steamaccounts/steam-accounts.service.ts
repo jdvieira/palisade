@@ -14,10 +14,20 @@ import { DockerService } from "../docker/docker.service";
 import { STEAMCMD_IMAGE } from "../common/images";
 import { HostPaths, LocalPaths } from "../common/paths";
 import type { AuthUser } from "../auth/auth-user";
-import { STEAM_CONFIG_DIR, classifyLogin, loginScript, scrub, type LoginOutcome } from "./steamcmd";
+import {
+  STEAM_CONFIG_DIR,
+  STEAM_INSTALL_DIR,
+  classifyDownload,
+  classifyLogin,
+  downloadScript,
+  loginScript,
+  scrub,
+  type LoginOutcome,
+} from "./steamcmd";
 
 /** Long enough to approve the sign-in in the Steam Mobile app. */
 const LOGIN_TIMEOUT_MS = 3 * 60_000;
+const DOWNLOAD_TIMEOUT_MS = 2 * 60 * 60_000;
 
 /** SteamCMD's config directory, file name → base64 contents. */
 type Session = Record<string, string>;
@@ -61,6 +71,7 @@ export class SteamAccountsService {
       label: row.label,
       ownerName: row.owner.username,
       mine,
+      usable: SteamAccountsService.canUse(row, user.sub),
       needsLogin: row.needsLogin,
       createdAt: row.createdAt.toISOString(),
     };
@@ -80,6 +91,14 @@ export class SteamAccountsService {
     return rows
       .filter((r) => isAdmin(user) || SteamAccountsService.canUse(r, user.sub))
       .map((r) => this.toDto(r, user));
+  }
+
+  /** Refuses an account the user may not use: its owner shares it, an admin role does not. */
+  async assertUsable(accountId: string, user: AuthUser): Promise<void> {
+    const row = await this.prisma.steamAccount.findUnique({ where: { id: accountId }, include: ACCOUNT_INCLUDE });
+    if (!row || !SteamAccountsService.canUse(row, user.sub)) {
+      throw new ForbiddenException("That Steam account isn't shared with you.");
+    }
   }
 
   /** The other Palisade users an owner can share with. */
@@ -186,51 +205,93 @@ export class SteamAccountsService {
   }
 
   /**
-   * Runs one SteamCMD sign-in in a throwaway container. The password reaches it only
-   * through a script file that is deleted with the work directory as soon as it exits.
+   * Installs or updates a Steam app into `installHostDir` with the account's cached
+   * login, then keeps whatever login SteamCMD refreshed. Throws a message for the user.
    */
+  async downloadApp(accountId: string, appId: number, installHostDir: string, gameLabel: string): Promise<void> {
+    const row = await this.prisma.steamAccount.findUnique({ where: { id: accountId } });
+    if (!row) throw new Error(`The Steam account this server downloads ${gameLabel} with was removed. Pick another one.`);
+    if (row.needsLogin) throw new Error(`Steam ended the sign-in for "${row.label}". Its owner must sign in again on the Steam page.`);
+    const username = this.crypto.decrypt(row.usernameEnc);
+    const session = JSON.parse(this.crypto.decrypt(row.sessionEnc)) as Session;
+    const run = await this.runSteamcmd(downloadScript(username, appId), session, [`${installHostDir}:${STEAM_INSTALL_DIR}`], DOWNLOAD_TIMEOUT_MS);
+    const outcome = classifyDownload(run.log);
+    if (run.session) {
+      await this.prisma.steamAccount.update({
+        where: { id: accountId },
+        data: { sessionEnc: this.crypto.encrypt(JSON.stringify(run.session)) },
+      });
+    }
+    if (outcome === "ok") return;
+    this.logger.warn(`Steam download of ${appId}: ${outcome}; ${scrub(run.log, [username]).slice(-400)}`);
+    if (outcome === "needs-login") {
+      await this.prisma.steamAccount.update({ where: { id: accountId }, data: { needsLogin: true } });
+      throw new Error(`Steam ended the sign-in for "${row.label}". Its owner must sign in again on the Steam page.`);
+    }
+    if (outcome === "not-owned") throw new Error(`"${row.label}" does not own ${gameLabel}, so Steam will not download it.`);
+    if (outcome === "disk-full") throw new Error(`Not enough disk space to download ${gameLabel}.`);
+    throw new Error(`Downloading ${gameLabel} failed. Try again in a moment.`);
+  }
+
   private async runLogin(
     username: string,
     password: string,
     guardCode: string | undefined,
   ): Promise<{ outcome: LoginOutcome; session: Session }> {
-    const script = loginScript(username, password, guardCode);
+    const run = await this.runSteamcmd(loginScript(username, password, guardCode), null, [], LOGIN_TIMEOUT_MS);
+    const outcome = classifyLogin(run.log);
+    if (outcome !== "ok" || !run.session) {
+      this.logger.warn(`Steam sign-in: ${outcome}; ${scrub(run.log, [username, password, guardCode]).slice(-400)}`);
+      if (outcome === "ok") throw new BadRequestException("Steam signed in but SteamCMD kept no login.");
+      return { outcome, session: {} };
+    }
+    return { outcome, session: run.session };
+  }
+
+  /**
+   * Runs one SteamCMD script in a throwaway container. The script (which may hold a
+   * password) and the login files live in a work directory deleted as soon as it exits.
+   */
+  private async runSteamcmd(
+    script: string,
+    session: Session | null,
+    binds: string[],
+    timeoutMs: number,
+  ): Promise<{ log: string; session: Session | null }> {
     const runId = randomUUID();
     const local = LocalPaths.steamWork(runId);
     const host = HostPaths.steamWork(runId);
     try {
       await mkdir(`${local}/script`, { recursive: true, mode: 0o700 });
       await mkdir(`${local}/config`, { recursive: true, mode: 0o700 });
-      await writeFile(`${local}/script/login.txt`, script, { mode: 0o600 });
+      await writeFile(`${local}/script/run.txt`, script, { mode: 0o600 });
+      for (const [name, b64] of Object.entries(session ?? {})) {
+        await writeFile(`${local}/config/${name}`, Buffer.from(b64, "base64"), { mode: 0o600 });
+      }
       await this.docker.pullImage(STEAMCMD_IMAGE);
       const res = await this.docker.runToCompletion(
         {
           Image: STEAMCMD_IMAGE,
-          Cmd: ["+runscript", "/palisade/login.txt"],
+          Cmd: ["+runscript", "/palisade/run.txt"],
           HostConfig: {
-            Binds: [`${host}/script:/palisade:ro`, `${host}/config:${STEAM_CONFIG_DIR}`],
+            Binds: [`${host}/script:/palisade:ro`, `${host}/config:${STEAM_CONFIG_DIR}`, ...binds],
           },
         },
         undefined,
-        LOGIN_TIMEOUT_MS,
+        timeoutMs,
       );
-      const outcome = classifyLogin(res.log);
-      if (outcome !== "ok") {
-        this.logger.warn(`Steam sign-in: ${outcome}; ${scrub(res.log, [username, password, guardCode]).slice(-400)}`);
-        return { outcome, session: {} };
-      }
-      return { outcome, session: await this.readSession(`${local}/config`) };
+      return { log: res.log, session: await this.readSession(`${local}/config`) };
     } finally {
       await rm(local, { recursive: true, force: true });
     }
   }
 
-  private async readSession(dir: string): Promise<Session> {
+  /** SteamCMD's config directory as files, or null when it kept no login. */
+  private async readSession(dir: string): Promise<Session | null> {
     const session: Session = {};
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       if (entry.isFile()) session[entry.name] = (await readFile(`${dir}/${entry.name}`)).toString("base64");
     }
-    if (!session["config.vdf"]) throw new BadRequestException("Steam signed in but SteamCMD kept no login.");
-    return session;
+    return session["config.vdf"] ? session : null;
   }
 }

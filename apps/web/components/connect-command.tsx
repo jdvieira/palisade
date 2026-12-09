@@ -452,6 +452,21 @@ export function ConnectCommand({
     );
   }
 
+  if (game === Game.DAYZ) {
+    return (
+      <div className={className}>
+        <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-400">
+          <Terminal className="h-3.5 w-3.5" /> Direct connect (DayZ Launcher)
+        </div>
+        <CopyRow value={`${hostOr}:${gamePort}`} title="Address for the DayZ Launcher's direct connect" />
+        <p className="mt-1 text-[11px] leading-snug text-slate-500">
+          In the DayZ Launcher open Servers, then Direct connect, and enter this address. Online, friends use your
+          public IP with the same port (forward UDP {gamePort} and the query port).
+        </p>
+      </div>
+    );
+  }
+
   if (game === Game.CS2) {
     return (
       <div className={className}>

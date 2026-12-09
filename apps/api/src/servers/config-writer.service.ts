@@ -15,6 +15,7 @@ import {
   patchZomboidServerIni,
   patchZomboidSandboxVars,
   renderOpenttdConfig,
+  renderDayzConfig,
   patchLifWorldXml,
   patchAtsServerConfig,
   patchTShockConfig,
@@ -422,6 +423,23 @@ export class ServerConfigWriter {
       for (const [name, content] of Object.entries(files)) {
         await writeFile(join(dir, name), content, "utf8");
       }
+      return;
+    }
+
+    if (game === Game.DAYZ) {
+      const dir = join(env.DATA_DIR, "instances", server.id, "gamefiles");
+      await mkdir(dir, { recursive: true });
+      const cfg = renderDayzConfig({
+        hostname: server.name,
+        serverPassword: server.serverPasswordEnc ? this.crypto.decrypt(server.serverPasswordEnc) : "",
+        adminPassword: server.adminPasswordEnc ? this.crypto.decrypt(server.adminPasswordEnc) : "",
+        maxPlayers: server.maxPlayers,
+        mission: server.map,
+        queryPort: server.queryPort,
+        catalog: this.catalog.getCatalog(Game.DAYZ),
+        config: JSON.parse(server.configJson) as ServerConfigValues,
+      });
+      await writeFile(join(dir, "serverDZ.cfg"), cfg, "utf8");
       return;
     }
 

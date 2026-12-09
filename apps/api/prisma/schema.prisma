@@ -79,7 +79,8 @@ model SteamAccount {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  shares SteamAccountShare[]
+  shares  SteamAccountShare[]
+  servers Server[]
 
   @@index([ownerId])
 }
@@ -123,6 +124,10 @@ model Server {
 
   clusterId String?
   cluster   Cluster? @relation(fields: [clusterId], references: [id])
+
+  /// The shared Steam account Palisade downloads this server's game with (DayZ).
+  steamAccountId String?
+  steamAccount   SteamAccount? @relation(fields: [steamAccountId], references: [id], onDelete: SetNull)
 
   // Allocated ports (deterministic block, see PortAllocation)
   gamePort      Int

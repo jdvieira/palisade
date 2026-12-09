@@ -11,6 +11,7 @@ One page per supported game: the Docker image Palisade uses (with credit), defau
 | Conan Exiles | [conan.md](conan.md) |
 | Core Keeper | [core-keeper.md](core-keeper.md) |
 | Counter-Strike 2 | [cs2.md](cs2.md) |
+| DayZ | [dayz.md](dayz.md) |
 | Don't Starve Together | [dst.md](dst.md) |
 | Enshrouded | [enshrouded.md](enshrouded.md) |
 | Euro Truck Simulator 2 | [ets2.md](ets2.md) |

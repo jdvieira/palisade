@@ -51,6 +51,14 @@ export enum Game {
   DST = "DST",
   /** RuneScape: Dragonwilds — ferment9348 image (SteamCMD, native Linux), DedicatedServer.ini via image env; UDP; NO RCON (owner-only in-game admin). */
   DRAGONWILDS = "DRAGONWILDS",
+  /** DayZ — Palisade downloads the native Linux server with a shared Steam account that owns DayZ (no anonymous install); serverDZ.cfg rendered; A2S query; BattlEye RCON not wired. */
+  DAYZ = "DAYZ",
+}
+
+/** Games Palisade downloads itself with a shared Steam account, because Steam only
+ *  serves their dedicated server to an account that owns the game. */
+export function needsSteamAccount(game: Game): boolean {
+  return game === Game.DAYZ;
 }
 
 /** Friendly game names for the UI. */
@@ -82,6 +90,7 @@ export const GAME_LABELS: Record<Game, string> = {
   [Game.CS2]: "Counter-Strike 2",
   [Game.DST]: "Don't Starve Together",
   [Game.DRAGONWILDS]: "RuneScape: Dragonwilds",
+  [Game.DAYZ]: "DayZ",
 };
 
 /** SteamCMD app IDs for the dedicated server (anonymous login). */
@@ -133,6 +142,7 @@ export const STEAM_APP_ID: Record<Game, number> = {
   [Game.CS2]: 730, // the CS2 dedicated server installs via the game's own app id (anonymous)
   [Game.DST]: 343050, // Don't Starve Together Dedicated Server
   [Game.DRAGONWILDS]: 4019830, // RuneScape: Dragonwilds Dedicated Server
+  [Game.DAYZ]: 223350, // DayZ Server: SteamCMD refuses it anonymously ("No subscription")
 };
 
 /**
@@ -170,6 +180,7 @@ export const STORE_APP_ID: Record<Game, number> = {
   [Game.CS2]: 730,
   [Game.DST]: 322330,
   [Game.DRAGONWILDS]: 1374490,
+  [Game.DAYZ]: 221100,
 };
 
 /** Steam Workshop "consumer" app ids for mod downloads (ARK: Survival Evolved /
@@ -224,6 +235,7 @@ export const GAME_ICONS: Record<Game, string> = {
   [Game.CS2]: "https://cdn.cloudflare.steamstatic.com/steam/apps/730/header.jpg",
   [Game.DST]: "https://cdn.cloudflare.steamstatic.com/steam/apps/322330/header.jpg",
   [Game.DRAGONWILDS]: "https://cdn.cloudflare.steamstatic.com/steam/apps/1374490/header.jpg",
+  [Game.DAYZ]: "https://cdn.cloudflare.steamstatic.com/steam/apps/221100/header.jpg",
 };
 
 /** CurseForge numeric game id for ASA (used by the mod browser). */
@@ -296,6 +308,7 @@ export const RAM_ESTIMATE_MB: Record<Game, number> = {
   [Game.CS2]: 4000, // the CS2 server sits around 2-4 GB in play
   [Game.DST]: 1500, // DST is featherweight (a few hundred MB per shard)
   [Game.DRAGONWILDS]: 8000, // Jagex: 2 GB + 1 GB per player, 6 players
+  [Game.DAYZ]: 6000,
 };
 
 /**
@@ -334,6 +347,7 @@ export const DISK_INSTALL_MB: Record<Game, number> = {
   [Game.CS2]: 62000, // Valve says 60 GB for the CS2 dedicated server
   [Game.DST]: 3000, // ~1.3 GB install + saves
   [Game.DRAGONWILDS]: 6000, // ~5 GB install + SteamCMD + saves
+  [Game.DAYZ]: 8000,
 };
 
 /**
@@ -370,6 +384,7 @@ export const MAX_PLAYERS_BY_GAME: Record<Game, number> = {
   [Game.CS2]: 64, // engine ceiling; community servers usually run 10-32
   [Game.DST]: 64, // engine max_players cap
   [Game.DRAGONWILDS]: 6, // "Maximum allowed player number by this build is 6"
+  [Game.DAYZ]: 127,
 };
 
 /** The default player count the create form pre-fills per game (a sensible starting
@@ -402,6 +417,7 @@ export const DEFAULT_MAX_PLAYERS_BY_GAME: Record<Game, number> = {
   [Game.CS2]: 10, // the image's CS2_MAXPLAYERS default
   [Game.DST]: 6, // Klei's default
   [Game.DRAGONWILDS]: 6,
+  [Game.DAYZ]: 60,
 };
 
 /** A password field on the create form: whether to show it at all, its label, an
@@ -494,7 +510,12 @@ export const ADMIN_PASSWORD_META: Record<Game, PasswordFieldMeta> = {
     help: "Your 32-character Player ID from the bottom of the in-game Settings menu. The server rejects every join without it, and only this player can ban and unban.",
     required: true,
     minLength: 32,
+  },  [Game.DAYZ]: {
+    show: true,
+    label: "Admin password",
+    help: "Type #login followed by this password in the in-game chat to use admin commands.",
   },
+
 };
 
 /** The join (server) password field, per game. Every game can have one, but Valheim
@@ -551,6 +572,7 @@ export const JOIN_PASSWORD_META: Record<Game, PasswordFieldMeta> = {
   [Game.CS2]: { show: true, label: "Server password (players need it to join)" },
   [Game.DST]: { show: true, label: "Server password (players need it to join)" },
   [Game.DRAGONWILDS]: { show: true, label: "World password (players need it to join)" },
+  [Game.DAYZ]: { show: true, label: "Server password (players need it to join)" },
 };
 
 /** Default port offsets within a per-server allocation block. */
@@ -717,6 +739,9 @@ export const DST_OFFICIAL_MAPS = ["Together"] as const;
 /** Dragonwilds has one map; world type (Standard/Custom/Creative) is picked in-client when a world is created. */
 export const DRAGONWILDS_OFFICIAL_MAPS = ["Dragonwilds"] as const;
 
+/** DayZ mission templates (serverDZ.cfg `template`). */
+export const DAYZ_OFFICIAL_MAPS = ["dayzOffline.chernarusplus", "dayzOffline.enoch", "dayzOffline.sakhal"] as const;
+
 /** Friendly display names for known level names (raw level → label). */
 export const MAP_LABELS: Record<string, string> = {
   // Conan Exiles
@@ -818,6 +843,9 @@ export const MAP_LABELS: Record<string, string> = {
   Ragnarok: "Ragnarok",
   Aquatica: "Aquatica",
   PGARK: "Procedurally Generated",
+  "dayzOffline.chernarusplus": "Chernarus",
+  "dayzOffline.enoch": "Livonia",
+  "dayzOffline.sakhal": "Sakhal",
 };
 
 /**
@@ -865,4 +893,5 @@ export const MAPS_BY_GAME: Record<Game, readonly string[]> = {
   [Game.CS2]: CS2_OFFICIAL_MAPS,
   [Game.DST]: DST_OFFICIAL_MAPS,
   [Game.DRAGONWILDS]: DRAGONWILDS_OFFICIAL_MAPS,
+  [Game.DAYZ]: DAYZ_OFFICIAL_MAPS,
 };

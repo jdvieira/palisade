@@ -58,6 +58,8 @@ export interface ServerSummary {
    *  default. Manual backups are exempt and uncounted (GH #34). */
   backupKeep?: number | null;
   hostNetwork?: boolean | null;
+  /** The shared Steam account the game downloads with (DayZ). */
+  steamAccountId?: string | null;
   /** NAMES of the user-defined env vars injected into the game container at start.
    *  Values are deliberately absent: they routinely hold credentials (Steam login
    *  for a pinned build), and this summary is readable by every role. Read them
@@ -216,6 +218,8 @@ export interface CreateServerDto {
   /** How many automatic backups to keep for this server (null = default). */
   backupKeep?: number | null;
   hostNetwork?: boolean | null;
+  /** The shared Steam account to download the game with; required for DayZ. */
+  steamAccountId?: string | null;
 }
 
 export type UpdateServerDto = Partial<CreateServerDto> & {
@@ -395,6 +399,8 @@ export interface SteamAccountDto {
   ownerName: string;
   /** The caller added this account, so they may share, re-login and delete it. */
   mine: boolean;
+  /** The caller may set servers up with it (theirs, or shared with them). */
+  usable: boolean;
   /** Steam rejected the stored login token; the owner must sign in again. */
   needsLogin: boolean;
   /** Shared with every Palisade user. Only reported to the owner and admins. */

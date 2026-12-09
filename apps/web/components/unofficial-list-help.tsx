@@ -57,6 +57,7 @@ export function UnofficialListHelp({
   const cs2 = game === Game.CS2;
   const dst = game === Game.DST;
   const dragonwilds = game === Game.DRAGONWILDS;
+  const dayz = game === Game.DAYZ;
   const passwordHint = hasJoinPassword
     ? "your server has a join password"
     : "ON only if you set a join password";
@@ -78,6 +79,8 @@ export function UnofficialListHelp({
             ? "Add it to your server list"
             : satisfactory
               ? "Add it to your Server Manager"
+            : dayz
+              ? "Find it in the DayZ Launcher"
             : conan || palworld || icarus || valheim || sdtd || enshrouded || zomboid || vrising || sotf || lif || ats || factorio || rust || beammp || openttd || cs2 || dst || dragonwilds
               ? "Find it in the in-game server browser"
               : "Find it on the in-game Unofficial list"}
@@ -86,7 +89,23 @@ export function UnofficialListHelp({
       </button>
 
       {open &&
-        (dragonwilds ? (
+        (dayz ? (
+          <div className="space-y-1.5 border-t border-ark-border px-2.5 py-2 text-xs">
+            <p className="text-slate-400">
+              In the DayZ Launcher, <span className="text-slate-200">Servers → Community</span>:
+            </p>
+            <FilterRow state="on" label="Search by server name" />
+            <FilterRow
+              state={hasJoinPassword ? "on" : "off"}
+              label="Password prompt on join"
+              hint={promptHint}
+            />
+            <p className="pt-1 leading-snug text-slate-400">
+              Search <span className="font-mono text-slate-200">{serverName}</span>. It can take a few minutes
+              to appear after the server starts. Add it to Favorites to find it again.
+            </p>
+          </div>
+        ) : dragonwilds ? (
           <div className="space-y-1.5 border-t border-ark-border px-2.5 py-2 text-xs">
             <p className="text-slate-400">
               In <span className="text-slate-200">Play → Online → Public</span>:

@@ -1,5 +1,8 @@
 import { Game } from "@ark/shared";
 
+/** SteamCMD for logins and downloads that need an owning Steam account; it updates itself on run. */
+export const STEAMCMD_IMAGE = "steamcmd/steamcmd:ubuntu-24";
+
 /**
  * Game-server images. Both are proven, env-var-driven images that install the
  * game files + mods themselves on first boot and read our injected INIs — the
@@ -103,10 +106,10 @@ export const IMAGES: Record<Game, string> = {
   // DedicatedServer.ini so the server-generated ServerGuid survives. Pinned: the
   // image has no skip-update switch, so a tag bump is a deliberate change.
   [Game.DRAGONWILDS]: "ferment9348/dragonwilds:1.1.1",
+  // No image ships the DayZ server: it needs an owning account, so Palisade downloads it
+  // (steamaccounts) and runs the native Linux binary in the SteamCMD image's Ubuntu.
+  [Game.DAYZ]: STEAMCMD_IMAGE,
 };
-
-/** SteamCMD for logins and downloads that need an owning Steam account; it updates itself on run. */
-export const STEAMCMD_IMAGE = "steamcmd/steamcmd:ubuntu-24";
 
 /** POK keeps all instance data (install + saves + config) under this path. */
 export const POK_DATA_DIR = "/home/pok/arkserver";
@@ -300,6 +303,8 @@ export const DST_DATA_DIR = "/data";
  *  reusable SteamCMD dir, both under /serverdata. */
 export const DRAGONWILDS_SERVER_DIR = "/serverdata/serverfiles";
 export const DRAGONWILDS_STEAMCMD_DIR = "/serverdata/steamcmd";
+/** Where the DayZ install (Palisade-downloaded into the instance's gamefiles/) is mounted. */
+export const DAYZ_SERVER_DIR = "/dayz";
 
 /**
  * The uid/gid each image runs the server as. Neither chowns its mounts fully
@@ -334,6 +339,7 @@ export const SERVER_UID: Record<Game, number> = {
   [Game.CS2]: 1000, // the image's fixed unprivileged "steam" user
   [Game.DST]: 0, // the image manages its own in-container user; bind stays root-writable
   [Game.DRAGONWILDS]: 99, // image default nobody/users, remapped via UID/GID env (we pass PUID/PGID); it chowns its mounts
+  [Game.DAYZ]: 0, // the SteamCMD image runs as root
 };
 export const SERVER_GID: Record<Game, number> = {
   [Game.ASA]: 7777,
@@ -363,4 +369,5 @@ export const SERVER_GID: Record<Game, number> = {
   [Game.CS2]: 1000,
   [Game.DST]: 0,
   [Game.DRAGONWILDS]: 100,
+  [Game.DAYZ]: 0,
 };

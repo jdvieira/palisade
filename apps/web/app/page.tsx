@@ -15,6 +15,8 @@ import {
   DEFAULT_MAX_PLAYERS_BY_GAME,
   ADMIN_PASSWORD_META,
   JOIN_PASSWORD_META,
+  needsSteamAccount,
+  type SteamAccountDto,
   mapLabel,
   type ServerSummary,
   type ServerStatsById,
@@ -332,6 +334,21 @@ function CreateServerForm({ onDone }: { onDone: () => void }) {
     serverPassword: "",
   });
   const [busy, setBusy] = useState(false);
+  const steamGame = needsSteamAccount(game);
+  const [steamAccounts, setSteamAccounts] = useState<SteamAccountDto[] | null>(null);
+  const [steamAccountId, setSteamAccountId] = useState("");
+
+  useEffect(() => {
+    if (!steamGame || steamAccounts) return;
+    apiGet<SteamAccountDto[]>("/steam-accounts").then(
+      (all) => {
+        const usable = all.filter((a) => a.usable);
+        setSteamAccounts(usable);
+        setSteamAccountId((id) => id || usable[0]?.id || "");
+      },
+      () => setSteamAccounts([]),
+    );
+  }, [steamGame, steamAccounts]);
 
   const maxPlayersCap = MAX_PLAYERS_BY_GAME[game];
   const adminMeta = ADMIN_PASSWORD_META[game];
@@ -340,15 +357,22 @@ function CreateServerForm({ onDone }: { onDone: () => void }) {
   const nameBlank = !form.name.trim();
   const adminTooShort = passwordTooShort(adminMeta, form.adminPassword);
   const joinTooShort = passwordTooShort(joinMeta, form.serverPassword);
+  const noSteamAccount = steamGame && !steamAccountId;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (nameBlank || adminTooShort || joinTooShort) return;
+    if (nameBlank || adminTooShort || joinTooShort || noSteamAccount) return;
     // Clamp to the game's real ceiling so we never send e.g. 70 for a 20-slot game.
     const clamped = Math.max(1, Math.min(Number(form.maxPlayers) || 1, maxPlayersCap));
     setBusy(true);
     try {
-      await apiPost("/servers", { ...form, name: form.name.trim(), game, maxPlayers: clamped });
+      await apiPost("/servers", {
+        ...form,
+        name: form.name.trim(),
+        game,
+        maxPlayers: clamped,
+        ...(steamGame ? { steamAccountId } : {}),
+      });
       onDone();
     } catch (err) {
       toast.error(err);
@@ -430,6 +454,37 @@ function CreateServerForm({ onDone }: { onDone: () => void }) {
           />
           <p className="mt-1 text-xs text-slate-500">Max {maxPlayersCap} for {GAME_LABELS[game]}.</p>
         </div>
+        {steamGame && (
+          <div className="md:col-span-2">
+            <label htmlFor={`${uid}-steam`} className="label">Steam account to download with</label>
+            {steamAccounts?.length ? (
+              <select
+                id={`${uid}-steam`}
+                className="input"
+                value={steamAccountId}
+                onChange={(e) => setSteamAccountId(e.target.value)}
+              >
+                {steamAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.mine ? a.label : `${a.label} (shared by ${a.ownerName})`}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="py-2 text-sm text-slate-400">
+                {steamAccounts ? (
+                  <>
+                    Steam only gives the {GAME_LABELS[game]} server to an account that owns {GAME_LABELS[game]}.
+                    Add yours on the <Link href="/steam" className="text-ark-accent hover:underline">Steam page</Link>,
+                    or ask someone who owns it to share theirs with you.
+                  </>
+                ) : (
+                  "Loading Steam accounts…"
+                )}
+              </p>
+            )}
+          </div>
+        )}
         {adminMeta.show && (
           <div>
             <label htmlFor={`${uid}-admin`} className="label">{keepCase(adminMeta.label)}</label>
@@ -456,7 +511,7 @@ function CreateServerForm({ onDone }: { onDone: () => void }) {
           </div>
         )}
       </div>
-      <button className="btn-primary" disabled={busy || nameBlank || adminTooShort || joinTooShort}>
+      <button className="btn-primary" disabled={busy || nameBlank || adminTooShort || joinTooShort || noSteamAccount}>
         {busy ? "Creating…" : "Create server"}
       </button>
     </form>

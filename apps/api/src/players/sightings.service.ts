@@ -97,6 +97,7 @@ const ACTIONS_BY_GAME: Record<Game, PlayerAction[]> = {
   [Game.CS2]: ["kick", "ban"], // Source RCON: kickid / banid
   [Game.DST]: [], // no RCON — admin via in-game console/listadminmoderation
   [Game.DRAGONWILDS]: [], // no console; the owner kicks/bans from the in-game Player List
+  [Game.DAYZ]: [], // BattlEye RCON is not wired up yet
 };
 
 const CAPTURE_NOTES: Partial<Record<Game, string>> = {

@@ -48,6 +48,7 @@ const CONTAINER_PREFIX: Record<Game, string> = {
   [Game.CS2]: "cs2",
   [Game.DST]: "dst",
   [Game.DRAGONWILDS]: "dragonwilds",
+  [Game.DAYZ]: "dayz",
 };
 
 function slug(s: string): string {
