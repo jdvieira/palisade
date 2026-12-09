@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Game, portRows, consolePortSpec } from "@ark/shared";
+import { Game, portRows, consolePortSpec, forwardSpec } from "@ark/shared";
 import {
   derivePorts,
   moveGamePort,
@@ -12,6 +12,7 @@ import {
   BEDROCK_PORTS,
   MINECRAFT_PORTS,
   ZOMBOID_PORTS,
+  DAYZ_PORTS,
 } from "./ports";
 
 describe("ports", () => {
@@ -39,6 +40,18 @@ describe("serverPortSet (start-time port-conflict guard)", () => {
     expect(serverPortSet(Game.ZOMBOID, ZOMBOID_PORTS)).toEqual(
       new Set([16261, 16262, 27015, 8766, 8767]),
     );
+  });
+
+  it("adds DayZ's BattlEye port (game + 2)", () => {
+    expect(serverPortSet(Game.DAYZ, DAYZ_PORTS)).toEqual(new Set([2302, 2304, 27016]));
+  });
+
+  it("forwards DayZ's game, query and BattlEye ports", () => {
+    expect(forwardSpec(Game.DAYZ, DAYZ_PORTS).map((f) => `${f.port}/${f.proto}`)).toEqual([
+      "2302/udp",
+      "27016/udp",
+      "2304/udp",
+    ]);
   });
 
   it("dedupes Minecraft's mirrored query column", () => {

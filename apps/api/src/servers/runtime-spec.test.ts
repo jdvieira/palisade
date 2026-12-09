@@ -1505,7 +1505,7 @@ describe("buildContainerSpec + renderDayzConfig (DayZ, Palisade-downloaded)", ()
     expect(spec.Cmd).toContain("-config=serverDZ.cfg");
     expect(spec.Cmd).toContain("-port=2302");
     expect(spec.HostConfig?.Binds).toEqual(["/data/instances/srv1/gamefiles:/dayz"]);
-    expect(Object.keys(spec.HostConfig?.PortBindings ?? {}).sort()).toEqual(["2302/udp", "27016/udp"]);
+    expect(Object.keys(spec.HostConfig?.PortBindings ?? {}).sort()).toEqual(["2302/udp", "2304/udp", "27016/udp"]);
     expect((spec.Env ?? []).some((e) => e.includes("secret"))).toBe(false);
   });
 

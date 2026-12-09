@@ -3,6 +3,9 @@ import { Game, type PortSet } from "./game";
 /** PZ's Steam comms ports (STEAMPORT1/STEAMPORT2) — fixed, UDP, player-facing. */
 export const ZOMBOID_STEAM_PORTS = [8766, 8767] as const;
 
+/** DayZ's BattlEye opens its own UDP port two above the game port (2304 for 2302). */
+export const DAYZ_BATTLEYE_PORT_OFFSET = 2;
+
 export interface ForwardPort {
   port: number;
   proto: "udp" | "tcp";
@@ -126,6 +129,7 @@ export function forwardSpec(game: Game, ports: PortSet): ForwardPort[] {
       return [
         { port: ports.game, proto: "udp", label: "game" },
         { port: ports.query, proto: "udp", label: "query (server browser)" },
+        { port: ports.game + DAYZ_BATTLEYE_PORT_OFFSET, proto: "udp", label: "BattlEye" },
       ];
     default:
       // ARK family + Conan: game + raw socket + query, all UDP.

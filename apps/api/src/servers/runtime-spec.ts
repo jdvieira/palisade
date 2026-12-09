@@ -54,7 +54,7 @@ import {
   DRAGONWILDS_STEAMCMD_DIR,
 } from "../common/images";
 // (ATS reuses the ich777 wrapper mount points LIF_STEAMCMD_DIR / LIF_SERVERFILES_DIR.)
-import { ZOMBOID_STEAM_PORTS, PALWORLD_WINE_GAME_PORT } from "../catalog/ports";
+import { DAYZ_BATTLEYE_PORT_OFFSET, ZOMBOID_STEAM_PORTS, PALWORLD_WINE_GAME_PORT } from "../catalog/ports";
 import { SOTF_GAME_SETTINGS_KEYS } from "../catalog/sotf.catalog";
 import { LIF_SKILLCAP_GROUPS } from "../catalog/lif.catalog";
 import { TERRARIA_CLI_KEYS } from "../catalog/terraria.catalog";
@@ -3023,7 +3023,8 @@ function buildDayzSpec(input: RuntimeSpecInput): Docker.ContainerCreateOptions {
   const env = loadEnv();
   const { ports } = input;
   const name = containerName(input.serverId, input.game, input.sessionName);
-  const udp = [ports.game, ports.query];
+  // BattlEye listens on game + 2; players' games need to reach it too.
+  const udp = [ports.game, ports.game + DAYZ_BATTLEYE_PORT_OFFSET, ports.query];
   const hostNet = hostNetworkFor(input);
   return {
     name,
