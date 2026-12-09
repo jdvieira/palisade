@@ -257,7 +257,7 @@ function SignInForm({ accountId, onDone }: { accountId?: string; onDone: () => P
       {!accountId && <h2 className="text-sm font-semibold uppercase tracking-wide text-ark-accent2">Add a Steam account</h2>}
       {fields}
       <button className="btn-primary" disabled={busy}>
-        {busy ? "Signing in to Steam…" : guard ? "Submit code" : "Sign in"}
+        {busy ? "Signing in to Steam… approve it in the Steam app if asked" : guard ? "Submit code" : "Sign in"}
       </button>
     </form>
   );
