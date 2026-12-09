@@ -179,6 +179,9 @@ export const DST_PORTS: PortSet = { game: 10999, rawSocket: 11000, query: 12346,
 // LAN probe (45453) are compiled constants that stay unpublished: joins work
 // without them (verified live) and 8888 would collide between two servers.
 export const DRAGONWILDS_PORTS: PortSet = { game: 7777, rawSocket: 0, query: 0, rcon: 0 };
+// DayZ: game 2302/udp (-port) and the Steam query 27016/udp (serverDZ.cfg steamQueryPort).
+// BattlEye RCON is not wired up, so no rcon port.
+export const DAYZ_PORTS: PortSet = { game: 2302, rawSocket: 0, query: 27016, rcon: 0 };
 /**
  * The port PalServer.exe binds under the ripps818 Wine image, and it is NOT
  * negotiable: that image launches the binary with no `-port=` argument and offers no
@@ -259,6 +262,7 @@ export function portsFor(game: Game): PortSet {
   if (game === Game.CS2) return CS2_PORTS;
   if (game === Game.DST) return DST_PORTS;
   if (game === Game.DRAGONWILDS) return DRAGONWILDS_PORTS;
+  if (game === Game.DAYZ) return DAYZ_PORTS;
   return FIXED_PORTS;
 }
 

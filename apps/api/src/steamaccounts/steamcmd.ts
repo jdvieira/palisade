@@ -27,6 +27,28 @@ export function loginScript(username: string, password?: string, guardCode?: str
   return `login ${args.join(" ")}\nquit\n`;
 }
 
+/** Where downloadScript installs, inside the SteamCMD container. */
+export const STEAM_INSTALL_DIR = "/game";
+
+/** A SteamCMD script that installs or updates an app with the cached login. */
+export function downloadScript(username: string, appId: number): string {
+  const login = loginScript(username).replace(/quit\n$/, "");
+  return `force_install_dir ${STEAM_INSTALL_DIR}\n${login}app_update ${appId} validate\nquit\n`;
+}
+
+export type DownloadOutcome = "ok" | "not-owned" | "needs-login" | "disk-full" | "failed";
+
+/** Reads what a SteamCMD download printed. */
+export function classifyDownload(rawLog: string): DownloadOutcome {
+  const log = rawLog.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "");
+  if (/Success! App '\d+' (fully installed|already up to date)/i.test(log)) return "ok";
+  const login = classifyLogin(log);
+  if (login !== "ok" && login !== "failed" && login !== "rate-limited") return "needs-login";
+  if (/No subscription/i.test(log)) return "not-owned";
+  if (/disk space|Disk write failure/i.test(log)) return "disk-full";
+  return "failed";
+}
+
 /** Reads what a SteamCMD login printed; SteamCMD exits 0 whether or not it worked. */
 export function classifyLogin(rawLog: string): LoginOutcome {
   const log = rawLog.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "");

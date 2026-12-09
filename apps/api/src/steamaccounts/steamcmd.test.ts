@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { BadRequestException } from "@nestjs/common";
-import { classifyLogin, loginScript, scrub } from "./steamcmd";
+import { classifyDownload, classifyLogin, downloadScript, loginScript, scrub } from "./steamcmd";
 
 describe("loginScript", () => {
   it("quotes every argument so spaces survive", () => {
@@ -55,5 +55,35 @@ describe("scrub", () => {
     expect(scrub("user 'bob' pw hunter2 code 123", ["bob", "hunter2", undefined, "123"])).toBe(
       "user '***' pw *** code ***",
     );
+  });
+});
+
+describe("downloadScript", () => {
+  it("installs into the mounted dir with the cached login", () => {
+    expect(downloadScript("bob", 223350)).toBe(
+      'force_install_dir /game\nlogin "bob"\napp_update 223350 validate\nquit\n',
+    );
+  });
+});
+
+describe("classifyDownload", () => {
+  const signedIn = "Logging in using cached credentials.\nWaiting for client config...OK\nWaiting for user info...OK\n";
+
+  it("reads a finished install and an up-to-date one", () => {
+    expect(classifyDownload(`${signedIn}Success! App '223350' fully installed.\n`)).toBe("ok");
+    expect(classifyDownload(`${signedIn}Success! App '223350' already up to date.\n`)).toBe("ok");
+  });
+
+  it("reads an account that does not own the app, as SteamCMD 1794537082 prints it", () => {
+    expect(classifyDownload(`${signedIn}ERROR! Failed to install app '223350' (No subscription)\n`)).toBe("not-owned");
+  });
+
+  it("reads a cached login Steam no longer accepts", () => {
+    expect(classifyDownload("Logging in user 'bob' to Steam Public...FAILED (Invalid Password)\n")).toBe("needs-login");
+  });
+
+  it("reads a full disk and an unknown failure", () => {
+    expect(classifyDownload(`${signedIn}ERROR! Failed to install app '223350' (Disk write failure)\n`)).toBe("disk-full");
+    expect(classifyDownload(`${signedIn}ERROR! Timed out waiting for update\n`)).toBe("failed");
   });
 });

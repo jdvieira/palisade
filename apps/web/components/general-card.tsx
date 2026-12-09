@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { SlidersHorizontal, Save, Check } from "lucide-react";
 import {
   Game,
@@ -31,10 +31,13 @@ import {
   CS2_OFFICIAL_MAPS,
   DST_OFFICIAL_MAPS,
   DRAGONWILDS_OFFICIAL_MAPS,
+  DAYZ_OFFICIAL_MAPS,
   mapLabel,
   type ServerSummary,
+  needsSteamAccount,
+  type SteamAccountDto,
 } from "@ark/shared";
-import { apiPatch } from "@/lib/api";
+import { apiGet, apiPatch } from "@/lib/api";
 import { toast } from "@/components/dialogs";
 
 const MAPS_FOR: Record<Game, readonly string[]> = {
@@ -65,6 +68,7 @@ const MAPS_FOR: Record<Game, readonly string[]> = {
   [Game.CS2]: CS2_OFFICIAL_MAPS,
   [Game.DST]: DST_OFFICIAL_MAPS,
   [Game.DRAGONWILDS]: DRAGONWILDS_OFFICIAL_MAPS,
+  [Game.DAYZ]: DAYZ_OFFICIAL_MAPS,
 };
 
 /** Games whose "map" is really a world type, size or preset used at world creation. */
@@ -97,6 +101,13 @@ export function GeneralCard({ server, onSaved }: { server: ServerSummary; onSave
   );
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const steamGame = needsSteamAccount(server.game);
+  const [steamAccounts, setSteamAccounts] = useState<SteamAccountDto[]>([]);
+  const [steamAccountId, setSteamAccountId] = useState(server.steamAccountId ?? "");
+
+  useEffect(() => {
+    if (steamGame) apiGet<SteamAccountDto[]>("/steam-accounts").then(setSteamAccounts, () => undefined);
+  }, [steamGame]);
 
   const maps = MAPS_FOR[server.game];
   const cap = MAX_PLAYERS_BY_GAME[server.game];
@@ -121,7 +132,8 @@ export function GeneralCard({ server, onSaved }: { server: ServerSummary; onSave
     maxPlayersChanged ||
     (ramLimit === "" ? 0 : Number(ramLimit)) !== (server.ramLimitMb ?? 0) ||
     (cpuLimit === "" ? 0 : Number(cpuLimit)) !== (server.cpuLimit ?? 0) ||
-    hostNet !== (server.hostNetwork == null ? "" : String(server.hostNetwork));
+    hostNet !== (server.hostNetwork == null ? "" : String(server.hostNetwork)) ||
+    (steamGame && steamAccountId !== (server.steamAccountId ?? ""));
 
   const save = async () => {
     setBusy(true);
@@ -138,6 +150,7 @@ export function GeneralCard({ server, onSaved }: { server: ServerSummary; onSave
       // null (not undefined) clears the override and hands this server back to the
       // manager-wide setting.
       if (hostNet !== current) body.hostNetwork = hostNet === "" ? null : hostNet === "true";
+      if (steamGame && steamAccountId && steamAccountId !== server.steamAccountId) body.steamAccountId = steamAccountId;
       await apiPatch(`/servers/${server.id}`, body);
       setSaved(true);
       onSaved();
@@ -220,6 +233,29 @@ export function GeneralCard({ server, onSaved }: { server: ServerSummary; onSave
           <p className="mt-1 text-xs text-slate-500">Blank or 0 = no cap.</p>
         </div>
       </div>
+      {steamGame && (
+        <div>
+          <label htmlFor={`${uid}-steam`} className="label">Steam account to download with</label>
+          <select
+            id={`${uid}-steam`}
+            className="input"
+            value={steamAccountId}
+            onChange={(e) => setSteamAccountId(e.target.value)}
+          >
+            {!steamAccountId && <option value="">None: pick one before the next download</option>}
+            {steamAccounts
+              .filter((a) => a.usable || a.id === server.steamAccountId)
+              .map((a) => (
+                <option key={a.id} value={a.id} disabled={!a.usable}>
+                  {a.mine ? a.label : `${a.label} (shared by ${a.ownerName})`}
+                </option>
+              ))}
+          </select>
+          <p className="mt-1 text-xs text-slate-500">
+            Used for the first download and for Update game. Add or share accounts on the Steam page.
+          </p>
+        </div>
+      )}
       {!relayOnly && (
         <div>
           <label htmlFor={`${uid}-net`} className="label">Networking</label>

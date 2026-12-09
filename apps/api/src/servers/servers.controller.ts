@@ -36,6 +36,7 @@ import { MinRole } from "../auth/min-role.decorator";
 import { AccessService } from "../auth/access.service";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
+import { SteamAccountsService } from "../steamaccounts/steam-accounts.service";
 
 class CopyServerBody {
   @IsArray() @IsString({ each: true }) targetIds!: string[];
@@ -58,6 +59,7 @@ export class ServersController {
     private readonly history: HistoryService,
     private readonly updates: UpdatesService,
     private readonly access: AccessService,
+    private readonly steamAccounts: SteamAccountsService,
   ) {}
 
   /** Restricted users (GH #73) only see the servers granted to them. */
@@ -124,7 +126,8 @@ export class ServersController {
   }
 
   @Post()
-  create(@Body() body: CreateServerBody) {
+  async create(@Body() body: CreateServerBody, @CurrentUser() user: AuthUser) {
+    if (body.steamAccountId) await this.steamAccounts.assertUsable(body.steamAccountId, user);
     return this.servers.create(body as CreateServerDto);
   }
 
@@ -134,7 +137,8 @@ export class ServersController {
   }
 
   @Patch(":id")
-  update(@Param("id") id: string, @Body() body: UpdateServerBody) {
+  async update(@Param("id") id: string, @Body() body: UpdateServerBody, @CurrentUser() user: AuthUser) {
+    if (body.steamAccountId) await this.steamAccounts.assertUsable(body.steamAccountId, user);
     return this.servers.update(id, body as UpdateServerDto);
   }
 

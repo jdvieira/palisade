@@ -23,6 +23,7 @@ import {
   RAM_ESTIMATE_MB,
   DISK_INSTALL_MB,
   GAME_LABELS,
+  needsSteamAccount,
   ADMIN_PASSWORD_META,
   JOIN_PASSWORD_META,
   MAX_PLAYERS_BY_GAME,
@@ -66,7 +67,8 @@ import { detectPalWineProxyDlls } from "../palmods/palmods.service";
 import { GameEndpointService } from "../docker/game-endpoint.service";
 import { moveGamePort, palworldWinePortIssue, portsFor, serverPortSet } from "../catalog/ports";
 import { conanScheduleError } from "../catalog/conan.catalog";
-import { LocalPaths } from "../common/paths";
+import { HostPaths, LocalPaths } from "../common/paths";
+import { SteamAccountsService } from "../steamaccounts/steam-accounts.service";
 import { gameUpdateMode } from "../updates/game-update-mode";
 import { parseAcfBuildId } from "../updates/updates.service";
 import { containerName } from "../common/naming";
@@ -197,6 +199,7 @@ export const READY_RE_BY_GAME: Record<Game, RegExp> = {
   // Dragonwilds writes ReadyToJoin=1 into its EOS session once the world is loaded
   // and the session is live — CONFIRMED live (~7 s after launch on an existing world).
   [Game.DRAGONWILDS]: /\["ReadyToJoin"\] written with key\[x0\] value\[1\]/,
+  [Game.DAYZ]: /Mission read|Init sequence finished/i,
 };
 
 /** The "server is now joinable" log-marker regex for a game. */
@@ -308,7 +311,46 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
     // Optional so the unit-test harnesses that build this service by hand keep
     // working without a router; production always has it wired.
     @Optional() private readonly portforwards?: PortForwardsService,
+    @Optional() private readonly steamAccounts?: SteamAccountsService,
   ) {}
+
+  /**
+   * Games no image can install (DayZ needs an owning account) are downloaded here, on
+   * the first start and when Update game armed updateRequested; never on a plain
+   * restart, so the account's owner isn't signed in to Steam on every start.
+   */
+  private async downloadWithSteamAccount(server: {
+    id: string;
+    name: string;
+    game: string;
+    steamAccountId: string | null;
+    updateRequested: boolean;
+  }): Promise<void> {
+    const game = server.game as Game;
+    const label = GAME_LABELS[game];
+    const manifest = `appmanifest_${STEAM_APP_ID[game]}.acf`;
+    const installed = await stat(join(LocalPaths.instanceRoot(server.id), "gamefiles", "steamapps", manifest))
+      .then(() => true)
+      .catch(() => false);
+    if (installed && !server.updateRequested) return;
+    if (!server.steamAccountId || !this.steamAccounts) {
+      throw new Error(`Pick a Steam account that owns ${label} on this server's General card.`);
+    }
+    const dir = join(LocalPaths.instanceRoot(server.id), "gamefiles");
+    await mkdir(dir, { recursive: true });
+    await this.events.emit({
+      type: EventType.InstallStarted,
+      message: `"${server.name}": downloading ${label} with a shared Steam account`,
+      serverId: server.id,
+    });
+    await this.steamAccounts.downloadApp(
+      server.steamAccountId,
+      STEAM_APP_ID[game],
+      join(HostPaths.instanceRoot(server.id), "gamefiles"),
+      label,
+    );
+    await this.events.emit({ type: EventType.InstallFinished, message: `"${server.name}": ${label} is up to date`, serverId: server.id });
+  }
 
   /** The captured log / console for the current run (survives refresh + tab
    *  switches; wiped on Start). */
@@ -655,6 +697,9 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
     const name = dto.name?.trim();
     if (!name) throw new BadRequestException("Server name is required.");
     if (dto.game === Game.DRAGONWILDS) assertDragonwildsOwnerId(dto.adminPassword);
+    if (needsSteamAccount(dto.game) && !dto.steamAccountId && !opts.id) {
+      throw new BadRequestException(`Pick a Steam account that owns ${GAME_LABELS[dto.game]}. Add one on the Steam page.`);
+    }
     assertRequiredField(dto.game, ADMIN_PASSWORD_META[dto.game], dto.adminPassword);
     assertRequiredField(dto.game, JOIN_PASSWORD_META[dto.game], dto.serverPassword);
     const maxPlayers = dto.maxPlayers ?? DEFAULT_MAX_PLAYERS_BY_GAME[dto.game];
@@ -694,6 +739,7 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
           ramLimitMb: dto.ramLimitMb ?? null,
           cpuLimit: dto.cpuLimit ?? null,
           imageTag: dto.imageTag && dto.imageTag.trim() ? dto.imageTag.trim() : null,
+          steamAccountId: dto.steamAccountId ?? null,
         },
         include: { cluster: true },
       });
@@ -882,6 +928,8 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
       // container is created, so the running one keeps its old one until a restart.
       launchChanged = true;
     }
+    // Only the next download uses it, so no restart is needed.
+    if (dto.steamAccountId !== undefined) data.steamAccountId = dto.steamAccountId;
     if (launchChanged) data.configDirty = true; // → UI shows the Restart button
 
     const updated = await this.prisma.server.update({
@@ -1455,6 +1503,7 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
       // straight to launch instead of re-downloading ~13 GB (no-op for ASE,
       // for the first server, or if this instance is already installed).
       await this.installer.prepareGameFiles(id, game);
+      if (needsSteamAccount(game)) await this.downloadWithSteamAccount(server);
       // Cluster members share one transfer dir (mounted into each); ensure it
       // exists and is writable by the server's runtime user before launch.
       if (server.cluster) {
@@ -2286,6 +2335,7 @@ export class ServersService implements OnApplicationBootstrap, OnApplicationShut
       cpuLimit: row.cpuLimit,
       backupKeep: row.backupKeep,
       hostNetwork: row.hostNetwork,
+      steamAccountId: row.steamAccountId,
       // Names only. Values are secrets (Steam credentials, API keys) and are
       // readable solely through the admin-gated extra-env endpoint.
       extraEnvKeys: this.readExtraEnv(row.extraEnvEnc).map((e) => e.key),

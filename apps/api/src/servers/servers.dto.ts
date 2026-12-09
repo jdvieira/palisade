@@ -55,9 +55,11 @@ export class CreateServerBody {
   @IsOptional() @ImageTagField() imageTag?: string | null;
   /** Import only: host path of an existing Saved dir to copy in. */
   @IsOptional() @IsString() savedSourcePath?: string;
+  @IsOptional() @IsString() steamAccountId?: string | null;
 }
 
 export class UpdateServerBody {
+  @IsOptional() @IsString() steamAccountId?: string | null;
   @IsOptional() @Trim() @IsString() @IsNotEmpty({ message: "Server name is required" }) name?: string;
   @IsOptional() @IsString() map?: string;
   @IsOptional() @IsInt() @Min(1) maxPlayers?: number;

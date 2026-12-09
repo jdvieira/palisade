@@ -32,7 +32,7 @@ function makeService(seed: { shares?: string[]; all?: boolean } = {}) {
       ownerId: "u-owner",
       label: "Mike's Steam",
       usernameEnc: "enc(mikesteam)",
-      sessionEnc: "enc(token)",
+      sessionEnc: 'enc({"config.vdf":"dG9rZW4="})',
       needsLogin: false,
       sharedWithAll: seed.all ?? false,
       createdAt: new Date("2026-12-08T00:00:00Z"),
@@ -157,5 +157,41 @@ describe("SteamAccountsService", () => {
   it("only lets the owner sign an account in again", async () => {
     const { service } = makeService({ shares: ["u-friend"] });
     await expect(service.relogin(admin, "a1", { password: "pw" })).rejects.toThrow(ForbiddenException);
+  });
+
+  it("downloads with the cached login and keeps the session SteamCMD refreshed", async () => {
+    const { service } = makeService();
+    const run = vi.spyOn(service as never, "runSteamcmd").mockResolvedValue({
+      log: "Waiting for user info...OK\nSuccess! App '223350' fully installed.\n",
+      session: { "config.vdf": "bmV3" },
+    } as never);
+    await service.downloadApp("a1", 223350, "/host/gamefiles", "DayZ");
+    const [script, session, binds] = run.mock.calls[0] as unknown as [string, unknown, string[]];
+    expect(script).toContain('login "mikesteam"\n');
+    expect(script).not.toContain("token");
+    expect(session).toEqual({ "config.vdf": "dG9rZW4=" });
+    expect(binds).toEqual(["/host/gamefiles:/game"]);
+    const listed = await service.list(owner);
+    expect(listed[0]?.needsLogin).toBe(false);
+  });
+
+  it("tells the user when the account does not own the game", async () => {
+    const { service } = makeService();
+    vi.spyOn(service as never, "runSteamcmd").mockResolvedValue({
+      log: "Waiting for user info...OK\nERROR! Failed to install app '223350' (No subscription)\n",
+      session: null,
+    } as never);
+    await expect(service.downloadApp("a1", 223350, "/h", "DayZ")).rejects.toThrow(/does not own DayZ/);
+  });
+
+  it("flags the account for a new sign-in when Steam rejects its login", async () => {
+    const { service } = makeService();
+    vi.spyOn(service as never, "runSteamcmd").mockResolvedValue({
+      log: "Logging in user '***' to Steam Public...FAILED (Invalid Password)\n",
+      session: null,
+    } as never);
+    await expect(service.downloadApp("a1", 223350, "/h", "DayZ")).rejects.toThrow(/sign in again/);
+    expect((await service.list(owner))[0]?.needsLogin).toBe(true);
+    await expect(service.downloadApp("a1", 223350, "/h", "DayZ")).rejects.toThrow(/sign in again/);
   });
 });

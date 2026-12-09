@@ -50,6 +50,7 @@ import {
   CS2_DATA_DIR,
   DST_DATA_DIR,
   DRAGONWILDS_SERVER_DIR,
+  DAYZ_SERVER_DIR,
   DRAGONWILDS_STEAMCMD_DIR,
 } from "../common/images";
 // (ATS reuses the ich777 wrapper mount points LIF_STEAMCMD_DIR / LIF_SERVERFILES_DIR.)
@@ -126,6 +127,8 @@ export const ONE_SHOT_UPDATE_ENV: Partial<Record<Game, Record<string, string>>> 
   [Game.PALWORLD]: { UPDATE_ON_BOOT: "true" },
   [Game.PALWORLD_WINE]: { ALWAYS_UPDATE_ON_START: "true" },
   [Game.CONAN]: { AUTO_UPDATE: "true", AUTO_UPDATE_CHECK_INTERVAL_HOURS: "24" },
+  // No image updater: the flag alone makes the manager re-download the game (servers.service).
+  [Game.DAYZ]: {},
 };
 
 /**
@@ -274,6 +277,7 @@ function gameSpecFor(input: RuntimeSpecInput): Docker.ContainerCreateOptions {
   if (input.game === Game.CS2) return buildCs2Spec(input);
   if (input.game === Game.DST) return buildDstSpec(input);
   if (input.game === Game.DRAGONWILDS) return buildDragonwildsSpec(input);
+  if (input.game === Game.DAYZ) return buildDayzSpec(input);
   return buildAseSpec(input);
 }
 
@@ -3011,4 +3015,77 @@ function buildDragonwildsSpec(input: RuntimeSpecInput): Docker.ContainerCreateOp
     },
     ...bridgeNetworking(hostNet),
   };
+}
+
+/** The native Linux DayZ server, run from the files Palisade downloaded into gamefiles/. */
+function buildDayzSpec(input: RuntimeSpecInput): Docker.ContainerCreateOptions {
+  const env = loadEnv();
+  const { ports } = input;
+  const name = containerName(input.serverId, input.game, input.sessionName);
+  const udp = [ports.game, ports.query];
+  const hostNet = hostNetworkFor(input);
+  return {
+    name,
+    Image: imageRefFor(input.game, input.imageTag),
+    Hostname: name,
+    Entrypoint: [`${DAYZ_SERVER_DIR}/DayZServer`],
+    WorkingDir: DAYZ_SERVER_DIR,
+    Cmd: [
+      "-config=serverDZ.cfg",
+      `-port=${ports.game}`,
+      "-profiles=profiles",
+      "-BEpath=battleye",
+      "-dologs",
+      "-adminlog",
+      "-netlog",
+      "-freezecheck",
+    ],
+    Env: [`TZ=${input.timezone || env.TZ}`],
+    Labels: serverLabels(input),
+    Tty: true,
+    ...(hostNet ? {} : { ExposedPorts: Object.fromEntries(udp.map((p) => [portKey(p, "udp"), {}])) }),
+    HostConfig: {
+      Binds: [`${HostPaths.instanceRoot(input.serverId)}/gamefiles:${DAYZ_SERVER_DIR}`],
+      ...(hostNet
+        ? { NetworkMode: "host" }
+        : { PortBindings: Object.fromEntries(udp.map((p) => [portKey(p, "udp"), [{ HostPort: String(p) }]])) }),
+      RestartPolicy: { Name: "no" }, // manager watchdog owns restarts
+      Memory: input.ramLimitMb ? input.ramLimitMb * 1024 * 1024 : undefined,
+      NanoCpus: input.cpuLimit ? Math.round(input.cpuLimit * 1e9) : undefined,
+    },
+    ...bridgeNetworking(hostNet),
+  };
+}
+
+/** serverDZ.cfg: every value is a `key = value;` line, strings quoted; the mission is a nested class. */
+export function renderDayzConfig(input: {
+  hostname: string;
+  serverPassword: string;
+  adminPassword: string;
+  maxPlayers: number;
+  mission: string;
+  queryPort: number;
+  catalog: SettingsCatalog;
+  config: ServerConfigValues;
+}): string {
+  const str = (v: unknown) => `"${String(v).replace(/["\r\n]/g, "")}"`;
+  const lines: [string, string | number][] = [
+    ["hostname", str(input.hostname)],
+    ["password", str(input.serverPassword)],
+    ["passwordAdmin", str(input.adminPassword)],
+    ["maxPlayers", input.maxPlayers],
+    ["steamQueryPort", input.queryPort],
+    ["verifySignatures", 2],
+    ["forceSameBuild", 1],
+    ["storageAutoFix", 1],
+  ];
+  for (const def of input.catalog.settings) {
+    const raw = input.config.values?.[def.key] ?? def.default;
+    const value =
+      typeof raw === "boolean" ? (raw ? 1 : 0) : def.type === "string" ? str(raw) : Number(raw);
+    if (typeof value === "number" && !Number.isFinite(value)) continue;
+    lines.push([def.key, value]);
+  }
+  const mission = `class Missions\n{\n    class DayZ\n    {\n        template = ${str(input.mission)};\n    };\n};\n`;
+  return `${lines.map(([k, v]) => `${k} = ${v};`).join("\n")}\n\n${mission}`;
 }

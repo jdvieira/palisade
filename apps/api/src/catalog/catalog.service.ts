@@ -26,6 +26,7 @@ import { OPENTTD_CATALOG } from "./openttd.catalog";
 import { CS2_CATALOG } from "./cs2.catalog";
 import { DST_CATALOG } from "./dst.catalog";
 import { DRAGONWILDS_CATALOG } from "./dragonwilds.catalog";
+import { DAYZ_CATALOG } from "./dayz.catalog";
 import { serializeGameIni, serializeGameUserSettings } from "./ini-serializer";
 
 @Injectable()
@@ -58,6 +59,7 @@ export class CatalogService {
     if (game === Game.CS2) return CS2_CATALOG;
     if (game === Game.DST) return DST_CATALOG;
     if (game === Game.DRAGONWILDS) return DRAGONWILDS_CATALOG;
+    if (game === Game.DAYZ) return DAYZ_CATALOG;
     throw new NotFoundException(`Unknown game: ${game}`);
   }
 

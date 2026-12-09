@@ -1476,3 +1476,61 @@ describe("buildContainerSpec (Palworld Wine / ripps818)", () => {
     expect(wineDllOverrides(["dwmapi", "d3d9"])).toBe("dwmapi=n,b;d3d9=n,b");
   });
 });
+
+async function buildDayz(config: ServerConfigValues) {
+  const { buildContainerSpec } = await import("./runtime-spec");
+  const { DAYZ_CATALOG } = await import("../catalog/dayz.catalog");
+  return buildContainerSpec({
+    serverId: "srv1",
+    game: Game.DAYZ,
+    map: "dayzOffline.enoch",
+    sessionName: "My DayZ Server",
+    ports: { game: 2302, rawSocket: 0, query: 27016, rcon: 0 },
+    maxPlayers: 60,
+    adminPassword: "secret",
+    serverPassword: "",
+    modIds: [],
+    cluster: null,
+    config,
+    catalog: DAYZ_CATALOG,
+  });
+}
+
+describe("buildContainerSpec + renderDayzConfig (DayZ, Palisade-downloaded)", () => {
+  it("runs the downloaded server binary from gamefiles/ and publishes the game and query UDP ports", async () => {
+    const spec = await buildDayz({ values: {} });
+    expect(spec.Image).toBe("steamcmd/steamcmd:ubuntu-24");
+    expect(spec.Entrypoint).toEqual(["/dayz/DayZServer"]);
+    expect(spec.WorkingDir).toBe("/dayz");
+    expect(spec.Cmd).toContain("-config=serverDZ.cfg");
+    expect(spec.Cmd).toContain("-port=2302");
+    expect(spec.HostConfig?.Binds).toEqual(["/data/instances/srv1/gamefiles:/dayz"]);
+    expect(Object.keys(spec.HostConfig?.PortBindings ?? {}).sort()).toEqual(["2302/udp", "27016/udp"]);
+    expect((spec.Env ?? []).some((e) => e.includes("secret"))).toBe(false);
+  });
+
+  it("renders the first-class fields, catalog values (bools as 0/1) and the mission class", async () => {
+    const { renderDayzConfig } = await import("./runtime-spec");
+    const { DAYZ_CATALOG } = await import("../catalog/dayz.catalog");
+    const cfg = renderDayzConfig({
+      hostname: 'Our "Best" Server',
+      serverPassword: "join",
+      adminPassword: "admin",
+      maxPlayers: 40,
+      mission: "dayzOffline.chernarusplus",
+      queryPort: 27026,
+      catalog: DAYZ_CATALOG,
+      config: { values: { disable3rdPerson: true, serverTimeAcceleration: 6 } },
+    });
+    expect(cfg).toContain('hostname = "Our Best Server";');
+    expect(cfg).toContain('password = "join";');
+    expect(cfg).toContain('passwordAdmin = "admin";');
+    expect(cfg).toContain("maxPlayers = 40;");
+    expect(cfg).toContain("steamQueryPort = 27026;");
+    expect(cfg).toContain("disable3rdPerson = 1;");
+    expect(cfg).toContain("disablePersonalLight = 1;");
+    expect(cfg).toContain("serverTimeAcceleration = 6;");
+    expect(cfg).toContain('serverTime = "SystemTime";');
+    expect(cfg).toContain('template = "dayzOffline.chernarusplus";');
+  });
+});

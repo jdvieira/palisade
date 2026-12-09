@@ -51,6 +51,7 @@ export interface ServerRow {
   updateRequested?: boolean;
   /** Per-server host-networking override; null = follow the manager setting. */
   hostNetwork?: boolean | null;
+  steamAccountId?: string | null;
 }
 
 export function makeRow(over: Partial<ServerRow> = {}): ServerRow {
@@ -78,6 +79,7 @@ export function makeRow(over: Partial<ServerRow> = {}): ServerRow {
     installedBuildId: null,
     updateAvailable: false,
     configDirty: false,
+    steamAccountId: "steam-e2e",
     ...over,
   };
 }
@@ -270,6 +272,8 @@ export async function makeService(row: ServerRow, docker: FakeDocker) {
     } as never, // endpoints
     configWriter,
     { getAll: async () => ({}) } as never, // artwork
+    undefined, // portforwards
+    { downloadApp: noop } as never, // steamAccounts
   );
   return { service, prisma, sm, events, emitted };
 }

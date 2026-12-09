@@ -11,6 +11,7 @@ import { PlayersModule } from "../players/players.module";
 import { UpdatesModule } from "../updates/updates.module";
 import { PortForwardsModule } from "../portforwards/portforwards.module";
 import { AuthModule } from "../auth/auth.module";
+import { SteamAccountsModule } from "../steamaccounts/steam-accounts.module";
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { AuthModule } from "../auth/auth.module";
     UpdatesModule,
     PortForwardsModule,
     AuthModule,
+    SteamAccountsModule,
   ],
   controllers: [ServersController],
   providers: [ServersService, ServerConfigWriter, StateMachineService, HistoryService],
