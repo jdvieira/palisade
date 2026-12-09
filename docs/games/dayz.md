@@ -1,8 +1,8 @@
 # DayZ
 
-**Image:** none. Palisade downloads the native Linux DayZ server itself and runs it in `steamcmd/steamcmd` · **Ports (defaults):** 2302/udp (game), 27016/udp (Steam query, the server browser)
+**Image:** none. Palisade downloads the native Linux DayZ server itself and runs it in `steamcmd/steamcmd` · **Ports (defaults):** 2302/udp (game), 2304/udp (BattlEye), 27016/udp (Steam query, the server browser)
 
-**Join:** In the DayZ Launcher, find the server by name under **Servers → Community**, or use **Direct connect** with `<host>:2302`. Friends outside your LAN use your public IP; forward both UDP ports.
+**Join:** In the DayZ Launcher, find the server by name under **Servers → Community**, or use **Direct connect** with `<host>:2302`. Friends outside your LAN use your public IP; forward all three UDP ports (Palisade does it for you when router port forwarding is set up).
 
 **Admin:** Set the admin password, then type `#login <password>` in the in-game chat. There is no remote console yet: DayZ's console is BattlEye RCON, which Palisade does not speak.
 

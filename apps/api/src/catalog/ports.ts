@@ -1,6 +1,6 @@
-import { Game, INDEPENDENT_QUERY_PORT, ZOMBOID_STEAM_PORTS, type PortSet } from "@ark/shared";
+import { DAYZ_BATTLEYE_PORT_OFFSET, Game, INDEPENDENT_QUERY_PORT, ZOMBOID_STEAM_PORTS, type PortSet } from "@ark/shared";
 
-export { forwardSpec, ZOMBOID_STEAM_PORTS, type ForwardPort } from "@ark/shared";
+export { forwardSpec, ZOMBOID_STEAM_PORTS, DAYZ_BATTLEYE_PORT_OFFSET, type ForwardPort } from "@ark/shared";
 
 /**
  * Each server gets a contiguous block of host ports derived from a single base,
@@ -179,7 +179,8 @@ export const DST_PORTS: PortSet = { game: 10999, rawSocket: 11000, query: 12346,
 // LAN probe (45453) are compiled constants that stay unpublished: joins work
 // without them (verified live) and 8888 would collide between two servers.
 export const DRAGONWILDS_PORTS: PortSet = { game: 7777, rawSocket: 0, query: 0, rcon: 0 };
-// DayZ: game 2302/udp (-port) and the Steam query 27016/udp (serverDZ.cfg steamQueryPort).
+// DayZ: game 2302/udp (-port), BattlEye on game + 2 (2304/udp) and the Steam query
+// 27016/udp (serverDZ.cfg steamQueryPort).
 // BattlEye RCON is not wired up, so no rcon port.
 export const DAYZ_PORTS: PortSet = { game: 2302, rawSocket: 0, query: 27016, rcon: 0 };
 /**
@@ -234,6 +235,7 @@ export function serverPortSet(game: Game, ports: PortSet): Set<number> {
   if (game === Game.VALHEIM) set.add(ports.game + 3); // STATUS_HTTP (player counts)
   if (game === Game.ZOMBOID) for (const p of ZOMBOID_STEAM_PORTS) set.add(p); // Steam comms
   if (game === Game.LIF) set.add(ports.game + 3); // 28003, mapped by the ich777 template
+  if (game === Game.DAYZ) set.add(ports.game + DAYZ_BATTLEYE_PORT_OFFSET); // BattlEye, 2304
   return set;
 }
 
