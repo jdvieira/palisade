@@ -34,6 +34,8 @@ model User {
 
   serverAccess  UserServerAccess[]
   clusterAccess UserClusterAccess[]
+  steamAccounts SteamAccount[]
+  steamShares   SteamAccountShare[]
 
   @@unique([oidcIssuer, oidcSubject])
 }
@@ -59,6 +61,37 @@ model UserClusterAccess {
 
   @@id([userId, clusterId])
   @@index([clusterId])
+}
+
+/// A Steam login a user added so Palisade can download games that need an owning
+/// account. Only SteamCMD's cached login is kept, never the password; both columns
+/// are AES-256-GCM encrypted and never returned by the API.
+model SteamAccount {
+  id            String   @id @default(cuid())
+  ownerId       String
+  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  label         String
+  usernameEnc   String
+  /// SteamCMD's config directory (its login token lives in config.vdf).
+  sessionEnc    String
+  needsLogin    Boolean  @default(false)
+  sharedWithAll Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  shares SteamAccountShare[]
+
+  @@index([ownerId])
+}
+
+model SteamAccountShare {
+  accountId String
+  account   SteamAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, userId])
+  @@index([userId])
 }
 
 /// Manager-level key/value config. Secret values are AES-256-GCM encrypted at rest.

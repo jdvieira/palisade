@@ -465,9 +465,11 @@ export class DockerService {
   async runToCompletion(
     opts: Docker.ContainerCreateOptions,
     onLine?: (line: string) => void,
+    timeoutMs?: number,
   ): Promise<RunResult> {
     const container = await this.docker.createContainer({ ...opts, Tty: false });
     let log = "";
+    let timer: NodeJS.Timeout | undefined;
     try {
       const stream = (await container.attach({
         stream: true,
@@ -487,9 +489,11 @@ export class DockerService {
       });
 
       await container.start();
+      if (timeoutMs) timer = setTimeout(() => void container.kill().catch(() => undefined), timeoutMs);
       const status = await container.wait();
       return { exitCode: status.StatusCode ?? -1, log };
     } finally {
+      clearTimeout(timer);
       await container.remove({ force: true }).catch(() => undefined);
     }
   }

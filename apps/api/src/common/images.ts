@@ -105,6 +105,9 @@ export const IMAGES: Record<Game, string> = {
   [Game.DRAGONWILDS]: "ferment9348/dragonwilds:1.1.1",
 };
 
+/** SteamCMD for logins and downloads that need an owning Steam account; it updates itself on run. */
+export const STEAMCMD_IMAGE = "steamcmd/steamcmd:ubuntu-24";
+
 /** POK keeps all instance data (install + saves + config) under this path. */
 export const POK_DATA_DIR = "/home/pok/arkserver";
 

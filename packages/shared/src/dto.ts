@@ -387,6 +387,28 @@ export interface UserAccessDto {
   clusterIds?: string[];
 }
 
+/** A Steam login as any user who may use it sees it. The Steam username, password and
+ *  login token never leave the API: only the owner's label and who shares it. */
+export interface SteamAccountDto {
+  id: string;
+  label: string;
+  ownerName: string;
+  /** The caller added this account, so they may share, re-login and delete it. */
+  mine: boolean;
+  /** Steam rejected the stored login token; the owner must sign in again. */
+  needsLogin: boolean;
+  /** Shared with every Palisade user. Only reported to the owner and admins. */
+  sharedWithAll?: boolean;
+  /** Usernames it is shared with. Only reported to the owner and admins. */
+  sharedWith?: { id: string; username: string }[];
+  createdAt: string;
+}
+
+/** A Steam sign-in either succeeds or tells the UI which Steam Guard code to ask for. */
+export type SteamLoginResult =
+  | { status: "ok"; account: SteamAccountDto }
+  | { status: "guard"; kind: "email" | "mobile" };
+
 /** Per-game artwork resolved from SteamGridDB (all URLs on their CDN; null = none found). */
 export interface GameArtwork {
   /** 600x900 portrait cover ("grid"). */

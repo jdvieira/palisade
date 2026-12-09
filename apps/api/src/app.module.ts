@@ -32,6 +32,7 @@ import { LogCaptureModule } from "./logs/log-capture.module";
 import { ReplicationModule } from "./replication/replication.module";
 import { AdoptionModule } from "./adoption/adoption.module";
 import { ArtworkModule } from "./artwork/artwork.module";
+import { SteamAccountsModule } from "./steamaccounts/steam-accounts.module";
 import { HealthController } from "./health/health.controller";
 
 @Module({
@@ -71,6 +72,7 @@ import { HealthController } from "./health/health.controller";
     ReplicationModule,
     AdoptionModule,
     ArtworkModule,
+    SteamAccountsModule,
   ],
   controllers: [HealthController],
 })
