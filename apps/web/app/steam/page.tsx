@@ -171,7 +171,13 @@ function AccountCard({
 
       {relogin && (
         <div className="border-t border-ark-border/60 pt-3">
-          <SignInForm accountId={account.id} onDone={async () => { setRelogin(false); await onChange(); }} />
+          <SignInForm
+            accountId={account.id}
+            onDone={async (ok) => {
+              if (ok) setRelogin(false);
+              await onChange();
+            }}
+          />
         </div>
       )}
     </div>
@@ -179,7 +185,7 @@ function AccountCard({
 }
 
 /** Adds an account, or with `accountId` signs an existing one in again. */
-function SignInForm({ accountId, onDone }: { accountId?: string; onDone: () => Promise<void> }) {
+function SignInForm({ accountId, onDone }: { accountId?: string; onDone: (ok: boolean) => Promise<void> }) {
   const uid = useId();
   const [label, setLabel] = useState("");
   const [username, setUsername] = useState("");
@@ -206,9 +212,11 @@ function SignInForm({ accountId, onDone }: { accountId?: string; onDone: () => P
       setPassword("");
       setGuardCode("");
       setGuard(null);
-      await onDone();
+      await onDone(true);
     } catch (err) {
       toast.error(err);
+      // A proxy can drop a slow sign-in after the account was saved, so reload either way.
+      await onDone(false);
     } finally {
       setBusy(false);
     }
