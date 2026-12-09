@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { RefreshCw, ScrollText, Filter, Download } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { useRealtime } from "@/lib/socket";
-import { isEngineNoise } from "@/lib/log-noise";
+import { withoutNoise } from "@/lib/log-noise";
 import { toast } from "@/components/dialogs";
 
 const MAX_LINES = 6000;
@@ -26,7 +26,7 @@ export function LogsTab({ serverId }: { serverId: string }) {
       return !v;
     });
 
-  const visible = hideNoise ? lines.filter((l) => !isEngineNoise(l)) : lines;
+  const visible = hideNoise ? withoutNoise(lines) : lines;
   const hidden = lines.length - visible.length;
 
   const scrollToBottom = () =>
