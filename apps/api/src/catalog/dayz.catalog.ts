@@ -49,9 +49,6 @@ const settings: SettingDef[] = [
   cfg("enableWhitelist", "Whitelist only", "Server", "bool", false, {
     help: "Only players listed in whitelist.txt (Files tab) can join.",
   }),
-  cfg("BattlEye", "BattlEye anti-cheat", "Server", "bool", true, {
-    help: "Off disables anti-cheat for everyone who joins. Leave it on for a public server.",
-  }),
   cfg("disableBanlist", "Ignore the ban list", "Server", "bool", false, { advanced: true, help: "Stops using ban.txt." }),
   cfg("disablePrioritylist", "Ignore the priority list", "Server", "bool", false, { advanced: true, help: "Stops using priority.txt, which lets listed players skip the login queue." }),
   cfg(DAYZ_MOTD_KEY, "Chat messages", "Server", "string", "", {

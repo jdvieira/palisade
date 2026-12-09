@@ -1538,23 +1538,6 @@ describe("buildContainerSpec + renderDayzConfig (DayZ, Palisade-downloaded)", ()
     expect(cfg).not.toMatch(/disablePersonalLight|lightingConfig|gp\.|ce\./);
     expect(cfg).toContain('timeStampFormat = "Short";');
     expect(cfg).not.toContain("motd[]");
-    expect(cfg).toContain("BattlEye = 1;");
-  });
-
-  it("turns BattlEye off when the switch is off", async () => {
-    const { renderDayzConfig } = await import("./runtime-spec");
-    const { DAYZ_CATALOG } = await import("../catalog/dayz.catalog");
-    const cfg = renderDayzConfig({
-      hostname: "x",
-      serverPassword: "",
-      adminPassword: "a",
-      maxPlayers: 10,
-      mission: "dayzOffline.chernarusplus",
-      queryPort: 27016,
-      catalog: DAYZ_CATALOG,
-      config: { values: { BattlEye: false } },
-    });
-    expect(cfg).toContain("BattlEye = 0;");
   });
 
   it("writes the chat messages as DayZ's motd[] list", async () => {
