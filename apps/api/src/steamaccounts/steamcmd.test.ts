@@ -25,6 +25,14 @@ describe("classifyLogin", () => {
     expect(classifyLogin(log)).toBe("ok");
   });
 
+  it("reads a sign-in approved in the Steam Mobile app, with SteamCMD's text inside the OK line", () => {
+    const log =
+      "Please confirm the login in the Steam Mobile app on your phone.\n" +
+      "Waiting for confirmation...\nWaiting for confirmation...OK\nWaiting for client config...OK\n" +
+      "Waiting for user info...Waiting for compat in post-logon took: 0.120041sOK\nquit\n";
+    expect(classifyLogin(log)).toBe("ok");
+  });
+
   it("reads a wrong password, as SteamCMD 1794537082 prints it", () => {
     const log = "Logging in user 'bob' [U:1:0] to Steam Public...\x1b[0mERROR (Invalid Password)\n";
     expect(classifyLogin(log)).toBe("bad-password");

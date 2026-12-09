@@ -30,7 +30,7 @@ export function loginScript(username: string, password?: string, guardCode?: str
 /** Reads what a SteamCMD login printed; SteamCMD exits 0 whether or not it worked. */
 export function classifyLogin(rawLog: string): LoginOutcome {
   const log = rawLog.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "");
-  if (/Waiting for user info\.\.\.\s*OK/i.test(log)) return "ok";
+  if (/Waiting for user info\.\.\..*OK/i.test(log)) return "ok";
   if (/Rate Limit/i.test(log)) return "rate-limited";
   if (/Invalid Password/i.test(log)) return "bad-password";
   if (/Two-factor|Mobile Authenticator|Steam Mobile app/i.test(log)) return "guard-mobile";
