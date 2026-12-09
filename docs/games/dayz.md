@@ -31,5 +31,5 @@ Palisade always turns on `enableCfgGameplayFile`, so each map's `cfggameplay.jso
 ## Gotchas
 - **Backups hold the `mpmissions` folder:** each map's persistent world plus its loot economy (`types.xml` and the other XML files).
 - **Loot tables (`types.xml`) are edited in the Files tab,** not in Settings. Palisade never overwrites a map folder that exists, so your edits stay.
-- **The server log is noisy.** Warnings like `Unknown object class`, `No components in`, missing sounds or localization strings are normal for every DayZ server: the server runs without graphics and sound. Real trouble shows as script errors in `profiles/script_*.log` or a `termination in:` countdown in the `.RPT` log.
+- **The server log is noisy.** Warnings like `Unknown object class`, `No components in`, missing sounds or localization strings are normal for every DayZ server: the server runs without graphics and sound. Turn on **Hide engine noise** in the Logs or Console tab to hide them (a full boot drops from thousands of lines to a few hundred). Real trouble shows as script errors in `profiles/script_*.log` or a `termination in:` countdown in the `.RPT` log.
 - **Mods are not managed yet.** Workshop mods also need an owning account, and each needs its key copied into `keys/`.
