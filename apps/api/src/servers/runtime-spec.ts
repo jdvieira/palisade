@@ -3078,6 +3078,8 @@ export function renderDayzConfig(input: {
     ["verifySignatures", 2],
     ["forceSameBuild", 1],
     ["storageAutoFix", 1],
+    // Required: without it the Linux server prints "Server creation failed" and quits.
+    ["instanceId", 1],
   ];
   for (const def of input.catalog.settings) {
     const raw = input.config.values?.[def.key] ?? def.default;

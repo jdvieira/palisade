@@ -1527,6 +1527,8 @@ describe("buildContainerSpec + renderDayzConfig (DayZ, Palisade-downloaded)", ()
     expect(cfg).toContain('passwordAdmin = "admin";');
     expect(cfg).toContain("maxPlayers = 40;");
     expect(cfg).toContain("steamQueryPort = 27026;");
+    // Without instanceId the Linux server quits with "Server creation failed".
+    expect(cfg).toContain("instanceId = 1;");
     expect(cfg).toContain("disable3rdPerson = 1;");
     expect(cfg).toContain("disablePersonalLight = 1;");
     expect(cfg).toContain("serverTimeAcceleration = 6;");

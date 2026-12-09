@@ -740,7 +740,7 @@ export const DST_OFFICIAL_MAPS = ["Together"] as const;
 export const DRAGONWILDS_OFFICIAL_MAPS = ["Dragonwilds"] as const;
 
 /** DayZ mission templates (serverDZ.cfg `template`). */
-export const DAYZ_OFFICIAL_MAPS = ["dayzOffline.chernarusplus", "dayzOffline.enoch", "dayzOffline.sakhal"] as const;
+export const DAYZ_OFFICIAL_MAPS = ["dayzOffline.chernarusplus", "dayzOffline.enoch", "dayzOffline.sakhal", "dayzOffline.nasdara"] as const;
 
 /** Friendly display names for known level names (raw level → label). */
 export const MAP_LABELS: Record<string, string> = {
@@ -846,6 +846,7 @@ export const MAP_LABELS: Record<string, string> = {
   "dayzOffline.chernarusplus": "Chernarus",
   "dayzOffline.enoch": "Livonia",
   "dayzOffline.sakhal": "Sakhal",
+  "dayzOffline.nasdara": "Nasdara",
 };
 
 /**
