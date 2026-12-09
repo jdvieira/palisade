@@ -15,6 +15,11 @@ beforeAll(setupE2eEnv);
 const MINECRAFT_READY = '[Server thread/INFO]: Done (8.488s)! For help, type "help"';
 /** Flush the fake-Docker log replay + the service's async onReady/onExit chains. */
 const tick = () => new Promise((r) => setTimeout(r, 25));
+/** Poll until `cond` holds (or give up after `ms`, leaving the assertions to fail). */
+async function until(cond: () => boolean, ms = 3000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!cond() && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
+}
 
 describe("chaos: startup deadline", () => {
   let docker: FakeDocker;
@@ -100,9 +105,15 @@ describe("chaos: crash recovery", () => {
     // Kill it repeatedly. CRASH_LIMIT is 3 within a 5-min window; the 3rd exit
     // trips the loop guard and auto-restart pauses.
     for (let i = 1; i <= 3; i++) {
+      // Wait for the restart to actually start container-i: a fixed pause was too
+      // short on a busy CI runner, so an exit was fired at a container not yet running.
+      await until(() => docker.started.length >= i && row.state === ServerState.Running);
       docker.triggerExit(`container-${i}`);
       await tick();
     }
+    // Let the third exit be handled, then give a wrongful restart time to show.
+    await until(() => row.state === ServerState.Crashed);
+    await tick();
 
     expect(row.state, "crash-looping server is parked in Crashed, not restarted forever").toBe(
       ServerState.Crashed,
@@ -128,9 +139,15 @@ describe("chaos: crash recovery", () => {
 
     // Crash it past the loop limit so it parks in Crashed (no restart clears the reason).
     for (let i = 1; i <= 3; i++) {
+      // Wait for the restart to actually start container-i: a fixed pause was too
+      // short on a busy CI runner, so an exit was fired at a container not yet running.
+      await until(() => docker.started.length >= i && row.state === ServerState.Running);
       docker.triggerExit(`container-${i}`);
       await tick();
     }
+    // Let the third exit be handled, then give a wrongful restart time to show.
+    await until(() => row.state === ServerState.Crashed);
+    await tick();
 
     expect(row.state).toBe(ServerState.Crashed);
     expect(row.crashReason, "the exit code is captured").toMatch(/exited with code 1/);
