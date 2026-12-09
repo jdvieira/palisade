@@ -1,10 +1,11 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { mkdir, writeFile, readFile, stat, chmod, chown, copyFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { Game, type ServerConfigValues } from "@ark/shared";
+import { DAYZ_OFFICIAL_MAPS, Game, type ServerConfigValues } from "@ark/shared";
 import { CryptoService } from "../crypto/crypto.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { dragonwildsWorldRules } from "../catalog/dragonwilds.catalog";
+import { applyDayzMissionSettings } from "./dayz-mission-config";
 import { SERVER_UID, SERVER_GID } from "../common/images";
 import { loadEnv } from "../config/env";
 import {
@@ -440,6 +441,12 @@ export class ServerConfigWriter {
         config: JSON.parse(server.configJson) as ServerConfigValues,
       });
       await writeFile(join(dir, "serverDZ.cfg"), cfg, "utf8");
+      // Gameplay + World settings go into the selected map's own files.
+      const missionDir = join(dir, "mpmissions", server.map || DAYZ_OFFICIAL_MAPS[0]);
+      const values = (JSON.parse(server.configJson) as ServerConfigValues).values ?? {};
+      await applyDayzMissionSettings(missionDir, this.catalog.getCatalog(Game.DAYZ), values).catch((err) =>
+        this.logger.warn(`DayZ ${server.id}: gameplay/world settings not applied: ${(err as Error).message}`),
+      );
       return;
     }
 

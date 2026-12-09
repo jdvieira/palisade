@@ -12,12 +12,24 @@ Steam only gives the DayZ server to an account that owns DayZ; an anonymous down
 Palisade signs that account in to Steam only to download: on the server's first start, and again when **Update game** is pressed. A plain restart never signs in, so the account's owner is not signed out of Steam while playing. If Steam ends the account's sign-in, the start fails with a message, and the account's owner signs in again on the Steam page.
 
 ## First boot
-The first start downloads about 3 GB before the server launches, so it stays in Starting for a few minutes. Palisade writes `serverDZ.cfg` from the server's settings before every start: name, passwords, player cap, map and the Settings tab. Edit those in Palisade rather than in the file, which is rewritten each start.
+The first start downloads about 5.5 GB before the server launches, so it stays in Starting for a few minutes. Loading the world then takes about a minute.
 
 ## Maps
 Chernarus, Livonia, Sakhal and Nasdara are the official mission templates. The Linux server download leaves them out, so Palisade installs them from Bohemia's [DayZ-Central-Economy](https://github.com/BohemiaInteractive/DayZ-Central-Economy) repo on first start (existing map folders are never overwritten). Each keeps its own world under `mpmissions/<template>/storage_1`, so switching maps and back resumes the old world. Sakhal and Livonia need players who own those DLCs, and Nasdara may too.
 
+## Settings
+The Settings tab covers three files, and Palisade writes them before every start:
+
+- **`serverDZ.cfg`** (server, time, login, logging and network options) is rewritten in full each start, so edit those in Palisade rather than in the file.
+- **Gameplay** settings (stamina, base building, map and HUD, vehicles, lighting) go into the map's `cfggameplay.json`.
+- **World** settings (infected and animal counts, loot condition, cleanup timers, flag refresh, logout timer) go into the map's `db/globals.xml`.
+
+The maps ship different values for some of these: Sakhal and Nasdara have their own night lighting, and Nasdara spawns 1200 infected instead of 1000. A gameplay or world setting at its default leaves the map's own value alone; Palisade only writes the ones you change, and putting one back to its default restores what the map shipped. Settings apply to whichever map the server runs, so switching maps carries them over.
+
+Palisade always turns on `enableCfgGameplayFile`, so each map's `cfggameplay.json` is used. That's how Sakhal gets its lighting and restricted areas.
+
 ## Gotchas
 - **Backups hold the `mpmissions` folder:** each map's persistent world plus its loot economy (`types.xml` and the other XML files).
-- **Update game re-downloads with validation,** which puts back any shipped mission file you edited, such as `types.xml`. Keep a copy of edited economy files.
+- **Loot tables (`types.xml`) are edited in the Files tab,** not in Settings. Palisade never overwrites a map folder that exists, so your edits stay.
+- **The server log is noisy.** Warnings like `Unknown object class`, `No components in`, missing sounds or localization strings are normal for every DayZ server: the server runs without graphics and sound. Real trouble shows as script errors in `profiles/script_*.log` or a `termination in:` countdown in the `.RPT` log.
 - **Mods are not managed yet.** Workshop mods also need an owning account, and each needs its key copied into `keys/`.
