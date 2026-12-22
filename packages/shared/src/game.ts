@@ -602,6 +602,7 @@ export const ASA_OFFICIAL_MAPS = [
   "Astraeos_WP",
   "LostColony_WP",
   "Genesis_WP",
+  "Dragontopia_WP",
   "BobsMissions_WP",
 ] as const;
 
@@ -827,6 +828,7 @@ export const MAP_LABELS: Record<string, string> = {
   Astraeos_WP: "Astraeos",
   LostColony_WP: "Lost Colony",
   Genesis_WP: "Genesis: Part 1",
+  Dragontopia_WP: "Dragontopia",
   BobsMissions_WP: "Club ARK",
   // ASE
   TheIsland: "The Island",
