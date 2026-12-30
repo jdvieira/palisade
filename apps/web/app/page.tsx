@@ -21,7 +21,16 @@ import {
   type ServerSummary,
   type ServerStatsById,
   type HostStats,
+  SERVER_GROUP_BYS,
+  SERVER_SORT_KEYS,
+  filterServers,
+  groupServers,
+  sortServers,
+  type ServerGroupBy,
+  type ServerSort,
+  type ServerSortKey,
 } from "@ark/shared";
+import { ServersTable } from "@/components/servers-table";
 import { apiGet, apiPost } from "@/lib/api";
 import { AdoptContainerPanel } from "@/components/adopt-container";
 import { useRealtime } from "@/lib/socket";
@@ -42,6 +51,37 @@ interface ClusterLite {
   name: string;
 }
 
+/** How the list is shown, remembered per browser. */
+interface ListPrefs {
+  view: "table" | "cards";
+  groupBy: ServerGroupBy;
+  sort: ServerSort;
+  /** Keys of collapsed groups (see ServerGroup.key). */
+  collapsed: string[];
+}
+const PREFS_KEY = "palisade.servers.list";
+const DEFAULT_PREFS: ListPrefs = { view: "table", groupBy: "game", sort: { key: "name", dir: "asc" }, collapsed: [] };
+const GROUP_LABELS: Record<ServerGroupBy, string> = { game: "Game", cluster: "Cluster", status: "Status", none: "None" };
+
+/** Saved prefs, with anything unknown (an older or hand-edited value) reset to the default. */
+function readPrefs(): ListPrefs {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<ListPrefs>;
+    const sort = raw.sort;
+    return {
+      view: raw.view === "cards" ? "cards" : "table",
+      groupBy: SERVER_GROUP_BYS.includes(raw.groupBy as ServerGroupBy) ? (raw.groupBy as ServerGroupBy) : "game",
+      sort:
+        sort && SERVER_SORT_KEYS.includes(sort.key) && (sort.dir === "asc" || sort.dir === "desc")
+          ? { key: sort.key, dir: sort.dir }
+          : DEFAULT_PREFS.sort,
+      collapsed: Array.isArray(raw.collapsed) ? raw.collapsed.filter((k): k is string => typeof k === "string") : [],
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
 export default function DashboardPage() {
   const [servers, setServers] = useState<ServerSummary[]>([]);
   const [clusters, setClusters] = useState<ClusterLite[]>([]);
@@ -50,6 +90,19 @@ export default function DashboardPage() {
   const [pending, setPending] = useState<Record<string, "install" | "start" | "stop" | "restart">>({});
   const [stats, setStats] = useState<Record<string, ServerStatsById>>({});
   const [host, setHost] = useState<HostStats | null>(null);
+  const [prefs, setPrefsState] = useState<ListPrefs>(DEFAULT_PREFS);
+  const [query, setQuery] = useState("");
+  useEffect(() => setPrefsState(readPrefs()), []);
+  const setPrefs = (change: Partial<ListPrefs>) =>
+    setPrefsState((p) => {
+      const next = { ...p, ...change };
+      try {
+        window.localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode: still works for this visit */
+      }
+      return next;
+    });
 
   const refresh = useCallback(() => {
     apiGet<ServerSummary[]>("/servers").then(setServers).catch(() => undefined);
@@ -127,6 +180,32 @@ export default function DashboardPage() {
     }
   };
 
+  const nameOfCluster = (id: string) => clusterName(id);
+  const groups = groupServers(
+    sortServers(filterServers(servers, query, nameOfCluster), prefs.sort, nameOfCluster, (id) =>
+      stats[id]?.live ? stats[id]!.playersOnline : null,
+    ),
+    prefs.groupBy,
+    nameOfCluster,
+  );
+  const onSort = (key: ServerSortKey) =>
+    setPrefs({ sort: { key, dir: prefs.sort.key === key && prefs.sort.dir === "asc" ? "desc" : "asc" } });
+  const onToggle = (key: string) =>
+    setPrefs({
+      collapsed: prefs.collapsed.includes(key) ? prefs.collapsed.filter((k) => k !== key) : [...prefs.collapsed, key],
+    });
+  // Start/stop-all return once the work is queued, so refresh a few times while members change state.
+  const onCluster = async (clusterId: string, action: "start" | "stop") => {
+    try {
+      await apiPost(`/clusters/${clusterId}/${action}`);
+    } catch (e) {
+      toast.error(e);
+      return;
+    }
+    refresh();
+    for (const ms of [3000, 10000, 30000]) window.setTimeout(refresh, ms);
+  };
+
   return (
     <div className="space-y-6">
       {startDialog}
@@ -171,6 +250,72 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {servers.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="View" className="flex gap-0.5 rounded-lg border border-ark-border bg-ark-panel p-0.5">
+            {(["table", "cards"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={prefs.view === v}
+                className={`h-8 rounded-md px-3 text-sm ${prefs.view === v ? "bg-ark-border text-slate-100" : "text-slate-400 hover:text-slate-200"}`}
+                onClick={() => setPrefs({ view: v })}
+              >
+                {v === "table" ? "Table" : "Cards"}
+              </button>
+            ))}
+          </div>
+          {prefs.view === "table" && (
+            <>
+              <div role="group" aria-label="Group by" className="flex items-center gap-0.5 rounded-lg border border-ark-border bg-ark-panel p-0.5">
+                <span className="px-2 text-xs text-slate-500">Group by</span>
+                {SERVER_GROUP_BYS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    aria-pressed={prefs.groupBy === g}
+                    className={`h-8 rounded-md px-3 text-sm ${prefs.groupBy === g ? "bg-ark-border text-slate-100" : "text-slate-400 hover:text-slate-200"}`}
+                    onClick={() => setPrefs({ groupBy: g })}
+                  >
+                    {GROUP_LABELS[g]}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="search"
+                aria-label="Filter servers"
+                placeholder="Filter by name, game, map, cluster or port"
+                className="input h-9 min-w-[200px] flex-1 py-0"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {prefs.view === "table" && servers.length > 0 && groups.length === 0 && (
+        <div className="card text-sm text-slate-400">No servers match “{query.trim()}”.</div>
+      )}
+
+      {prefs.view === "table" && (
+        <ServersTable
+          groups={groups}
+          groupBy={prefs.groupBy}
+          artwork={artwork}
+          stats={stats}
+          pending={pending}
+          clusterName={clusterName}
+          sort={prefs.sort}
+          onSort={onSort}
+          collapsed={new Set(prefs.collapsed)}
+          onToggle={onToggle}
+          onAct={(id, action) => void act(id, action)}
+          onCluster={(id, action) => void onCluster(id, action)}
+        />
+      )}
+
+      {prefs.view === "cards" && (
       <div className="grid gap-4 md:grid-cols-2">
         {servers.map((s) => (
           <div key={s.id} className="card min-w-0 space-y-3">
@@ -312,6 +457,7 @@ export default function DashboardPage() {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }
