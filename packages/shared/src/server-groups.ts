@@ -5,8 +5,27 @@ import { ServerState } from "./server-state";
 export type ServerGroupBy = "game" | "cluster" | "status" | "none";
 export const SERVER_GROUP_BYS: readonly ServerGroupBy[] = ["game", "cluster", "status", "none"];
 
-export type ServerSortKey = "status" | "name" | "game" | "map" | "cluster" | "port" | "players";
-export const SERVER_SORT_KEYS: readonly ServerSortKey[] = ["status", "name", "game", "map", "cluster", "port", "players"];
+export type ServerSortKey = "status" | "name" | "game" | "map" | "cluster" | "port" | "players" | "cpu" | "ram";
+export const SERVER_SORT_KEYS: readonly ServerSortKey[] = [
+  "status",
+  "name",
+  "game",
+  "map",
+  "cluster",
+  "port",
+  "players",
+  "cpu",
+  "ram",
+];
+
+/** A running server's live numbers; a stopped one has none. */
+export interface LiveNumbers {
+  players?: number | null;
+  /** Percent. */
+  cpu?: number | null;
+  /** Memory used, in MB. */
+  ram?: number | null;
+}
 
 export interface ServerSort {
   key: ServerSortKey;
@@ -73,14 +92,14 @@ export function filterServers<T extends GroupableServer>(
 
 /**
  * Sorts a copy. Ties fall back to the name, so the order never depends on when a
- * server was created. Servers with no value for the key (no cluster, no player
- * count) always go last, whichever way the sort runs.
+ * server was created. Servers with no value for the key (no cluster, or no live
+ * players/CPU/RAM because they're stopped) always go last, whichever way the sort runs.
  */
 export function sortServers<T extends GroupableServer>(
   servers: T[],
   sort: ServerSort,
   clusterName: (id: string) => string | undefined,
-  players: (id: string) => number | null | undefined = () => null,
+  live: (id: string) => LiveNumbers | null | undefined = () => null,
 ): T[] {
   const dir = sort.dir === "desc" ? -1 : 1;
   const value = (s: T): string | number | null => {
@@ -98,7 +117,11 @@ export function sortServers<T extends GroupableServer>(
       case "port":
         return s.ports.game > 0 ? s.ports.game : null;
       case "players":
-        return players(s.id) ?? null;
+        return live(s.id)?.players ?? null;
+      case "cpu":
+        return live(s.id)?.cpu ?? null;
+      case "ram":
+        return live(s.id)?.ram ?? null;
     }
   };
   return [...servers].sort((a, b) => {

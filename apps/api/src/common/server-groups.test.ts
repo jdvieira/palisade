@@ -100,12 +100,26 @@ describe("sortServers", () => {
     expect(asc.slice(2)).toEqual(["solo", "pw", "vh"]);
   });
 
+  // Only running servers report live numbers; rag uses more CPU, solo more RAM.
+  const live = (id: string) =>
+    ({
+      rag: { players: 3, cpu: 40, ram: 9000 },
+      solo: { players: 7, cpu: 12.5, ram: 14000 },
+    })[id as "rag" | "solo"];
+
   it("sorts by live players, servers without a count last", () => {
-    const players = (id: string) => ({ rag: 3, solo: 7 })[id as "rag" | "solo"] ?? null;
-    expect(ids(sortServers(servers, { key: "players", dir: "desc" }, clusterName, players)).slice(0, 2)).toEqual([
+    expect(ids(sortServers(servers, { key: "players", dir: "desc" }, clusterName, live)).slice(0, 2)).toEqual([
       "solo",
       "rag",
     ]);
+  });
+
+  it("sorts by live CPU and RAM, stopped servers last either way", () => {
+    expect(ids(sortServers(servers, { key: "cpu", dir: "desc" }, clusterName, live)).slice(0, 2)).toEqual(["rag", "solo"]);
+    expect(ids(sortServers(servers, { key: "ram", dir: "desc" }, clusterName, live)).slice(0, 2)).toEqual(["solo", "rag"]);
+    const ramAsc = ids(sortServers(servers, { key: "ram", dir: "asc" }, clusterName, live));
+    expect(ramAsc.slice(0, 2)).toEqual(["rag", "solo"]);
+    expect(ramAsc.slice(2)).toEqual(ids(sortServers(servers, { key: "name", dir: "asc" }, clusterName)).filter((id) => id !== "rag" && id !== "solo"));
   });
 
   it("does not change the list it was given", () => {

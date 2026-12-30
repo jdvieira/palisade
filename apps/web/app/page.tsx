@@ -182,9 +182,10 @@ export default function DashboardPage() {
 
   const nameOfCluster = (id: string) => clusterName(id);
   const groups = groupServers(
-    sortServers(filterServers(servers, query, nameOfCluster), prefs.sort, nameOfCluster, (id) =>
-      stats[id]?.live ? stats[id]!.playersOnline : null,
-    ),
+    sortServers(filterServers(servers, query, nameOfCluster), prefs.sort, nameOfCluster, (id) => {
+      const st = stats[id];
+      return st?.live ? { players: st.playersOnline, cpu: st.cpuPercent, ram: st.memUsedMb } : null;
+    }),
     prefs.groupBy,
     nameOfCluster,
   );
