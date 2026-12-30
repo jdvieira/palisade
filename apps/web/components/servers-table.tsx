@@ -36,6 +36,10 @@ interface Props {
   onCluster: (clusterId: string, action: "start" | "stop") => void;
 }
 
+/** Same units as the cards: megabytes under 1 GB, else gigabytes to one decimal. */
+const mb = (n: number) => (n >= 1024 ? `${(n / 1024).toFixed(1)}G` : `${n}M`);
+const dash = <span className="text-slate-500">–</span>;
+
 /** Fades a game's banner into the panel so the table on top of it stays readable. */
 function heroBackground(hero: string): React.CSSProperties {
   return {
@@ -67,13 +71,15 @@ export function ServersTable(props: Props) {
           cluster: groupBy !== "cluster" && g.servers.some((s) => CLUSTER_GAMES.includes(s.game) || !!s.clusterId),
         };
         const columns: { key: ServerSortKey; label: string; className?: string }[] = [
-          { key: "status", label: "Status", className: "w-[14%]" },
-          { key: "name", label: "Name", className: cols.game ? "w-[20%]" : "w-[24%]" },
-          ...(cols.game ? [{ key: "game" as const, label: "Game", className: "w-[14%]" }] : []),
-          { key: "map", label: "Map", className: "w-[13%]" },
-          ...(cols.cluster ? [{ key: "cluster" as const, label: "Cluster", className: "w-[10%]" }] : []),
-          { key: "port", label: "Port", className: "w-[7%]" },
-          { key: "players", label: "Players", className: "w-[8%]" },
+          { key: "status", label: "Status", className: "w-[13%]" },
+          { key: "name", label: "Name", className: cols.game ? "w-[17%]" : "w-[20%]" },
+          ...(cols.game ? [{ key: "game" as const, label: "Game", className: "w-[12%]" }] : []),
+          { key: "map", label: "Map", className: "w-[12%]" },
+          ...(cols.cluster ? [{ key: "cluster" as const, label: "Cluster", className: "w-[8%]" }] : []),
+          { key: "port", label: "Port", className: "w-[6%]" },
+          { key: "players", label: "Players", className: "w-[7%]" },
+          { key: "cpu", label: "CPU", className: "w-[6%]" },
+          { key: "ram", label: "RAM", className: "w-[10%]" },
         ];
         // Art belongs to a game's own group, or a cluster's (all one game); a status group that
         // happens to hold one game keeps its plain heading.
@@ -135,7 +141,7 @@ export function ServersTable(props: Props) {
             </div>
             {open && (
               <div id={panelId} className="overflow-x-auto">
-                <table className="w-full min-w-[820px] border-separate border-spacing-0 text-sm">
+                <table className="w-full min-w-[960px] border-separate border-spacing-0 text-sm">
                   <thead>
                     <tr>
                       {columns.map((c) => {
@@ -182,6 +188,8 @@ function Row({ s, cols, last, stats, pending, clusterName, onAct }: Props & { s:
   const td = `px-4 py-2 align-middle text-slate-300 ${last ? "" : "border-b border-slate-400/10"}`;
   const st = stats[s.id];
   const players = st?.live && st.playersOnline != null ? st.playersOnline : null;
+  const cpu = st?.live && st.cpuPercent != null ? st.cpuPercent : null;
+  const ram = st?.live && st.memUsedMb != null ? st.memUsedMb : null;
   const busy = pending[s.id];
   const stopped = s.state === ServerState.Stopped || s.state === ServerState.Crashed;
   const up = s.state === ServerState.Running || s.state === ServerState.Starting;
@@ -212,7 +220,20 @@ function Row({ s, cols, last, stats, pending, clusterName, onAct }: Props & { s:
             {st?.playersMax != null ? `/${st.playersMax}` : ""}
           </span>
         ) : (
-          <span className="text-slate-500">–</span>
+          dash
+        )}
+      </td>
+      <td className={`${td} tabular-nums`} title={cpu != null ? "CPU" : undefined}>
+        {cpu != null ? `${cpu}%` : dash}
+      </td>
+      <td className={`${td} whitespace-nowrap tabular-nums`} title={ram != null ? "Memory used / limit" : undefined}>
+        {ram != null ? (
+          <>
+            {mb(ram)}
+            {st?.memLimitMb ? <span className="text-slate-500"> / {mb(st.memLimitMb)}</span> : null}
+          </>
+        ) : (
+          dash
         )}
       </td>
       <td className={`${td} text-right`}>
