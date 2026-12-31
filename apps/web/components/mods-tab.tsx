@@ -202,7 +202,7 @@ export function ModsTab({ serverId, game }: { serverId: string; game: Game }) {
   return (
     <div className="space-y-4">
       {/* Sub-tabs */}
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-ark-border">
+      <div role="tablist" className="scrollbar-none flex gap-1 overflow-x-auto border-b border-ark-border">
         <button
           type="button"
           role="tab"

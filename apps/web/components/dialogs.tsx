@@ -62,7 +62,7 @@ export function DialogProvider() {
       {pending && <ConfirmModal opts={pending} onClose={close} />}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 pb-20 sm:items-end sm:pb-4"
       >
         {toasts.map((t) => (
           <div

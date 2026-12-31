@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AuthProvider>
           <AppHeader />
-          <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+          <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:pb-6">{children}</main>
         </AuthProvider>
         <DialogProvider />
       </body>
