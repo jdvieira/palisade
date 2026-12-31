@@ -62,6 +62,19 @@ interface ListPrefs {
 const PREFS_KEY = "palisade.servers.list";
 const DEFAULT_PREFS: ListPrefs = { view: "table", groupBy: "game", sort: { key: "name", dir: "asc" }, collapsed: [] };
 const GROUP_LABELS: Record<ServerGroupBy, string> = { game: "Game", cluster: "Cluster", status: "Status", none: "None" };
+const SORT_LABELS: Record<ServerSortKey, string> = {
+  status: "Status",
+  name: "Name",
+  game: "Game",
+  map: "Map",
+  cluster: "Cluster",
+  port: "Port",
+  players: "Players",
+  cpu: "CPU",
+  ram: "RAM",
+};
+/** Picked from the phone's sort menu, these start with the biggest number. */
+const BUSIEST_FIRST: readonly ServerSortKey[] = ["players", "cpu", "ram"];
 
 /** Saved prefs, with anything unknown (an older or hand-edited value) reset to the default. */
 function readPrefs(): ListPrefs {
@@ -225,11 +238,11 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Servers</h1>
         {canCreate && (
-          <div className="flex gap-2">
-            <button className="btn-secondary whitespace-nowrap" onClick={() => { setAdopting((v) => !v); setCreating(false); }}>
+          <div className="flex w-full gap-2 sm:w-auto">
+            <button className="btn-secondary min-h-11 flex-1 justify-center whitespace-nowrap sm:min-h-0 sm:flex-none" onClick={() => { setAdopting((v) => !v); setCreating(false); }}>
               <Import className="h-4 w-4" /> Adopt existing
             </button>
-            <button className="btn-primary whitespace-nowrap" onClick={() => { setCreating((v) => !v); setAdopting(false); }}>
+            <button className="btn-primary min-h-11 flex-1 justify-center whitespace-nowrap sm:min-h-0 sm:flex-none" onClick={() => { setCreating((v) => !v); setAdopting(false); }}>
               <Plus className="h-4 w-4" /> New server
             </button>
           </div>
@@ -259,7 +272,7 @@ export default function DashboardPage() {
                 key={v}
                 type="button"
                 aria-pressed={prefs.view === v}
-                className={`h-8 rounded-md px-3 text-sm ${prefs.view === v ? "bg-ark-border text-slate-100" : "text-slate-400 hover:text-slate-200"}`}
+                className={`h-10 rounded-md px-4 text-sm sm:h-8 sm:px-3 ${prefs.view === v ? "bg-ark-border text-slate-100" : "text-slate-400 hover:text-slate-200"}`}
                 onClick={() => setPrefs({ view: v })}
               >
                 {v === "table" ? "Table" : "Cards"}
@@ -268,7 +281,7 @@ export default function DashboardPage() {
           </div>
           {prefs.view === "table" && (
             <>
-              <div role="group" aria-label="Group by" className="flex items-center gap-0.5 rounded-lg border border-ark-border bg-ark-panel p-0.5">
+              <div role="group" aria-label="Group by" className="hidden items-center gap-0.5 rounded-lg border border-ark-border bg-ark-panel p-0.5 sm:flex">
                 <span className="px-2 text-xs text-slate-500">Group by</span>
                 {SERVER_GROUP_BYS.map((g) => (
                   <button
@@ -286,10 +299,44 @@ export default function DashboardPage() {
                 type="search"
                 aria-label="Filter servers"
                 placeholder="Filter by name, game, map, cluster or port"
-                className="input h-9 min-w-[200px] flex-1 py-0"
+                className="input h-11 min-w-[200px] flex-1 basis-full py-0 sm:h-9 sm:basis-auto"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
+              {/* Phones have no column headings to tap, so grouping and sorting are two pickers. */}
+              <div className="flex w-full gap-2 sm:hidden">
+                <label className="flex-1">
+                  <span className="sr-only">Group by</span>
+                  <select
+                    className="input h-11 py-0"
+                    value={prefs.groupBy}
+                    onChange={(e) => setPrefs({ groupBy: e.target.value as ServerGroupBy })}
+                  >
+                    {SERVER_GROUP_BYS.map((g) => (
+                      <option key={g} value={g}>
+                        Group: {GROUP_LABELS[g]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex-1">
+                  <span className="sr-only">Sort by</span>
+                  <select
+                    className="input h-11 py-0"
+                    value={prefs.sort.key}
+                    onChange={(e) => {
+                      const key = e.target.value as ServerSortKey;
+                      setPrefs({ sort: { key, dir: BUSIEST_FIRST.includes(key) ? "desc" : "asc" } });
+                    }}
+                  >
+                    {SERVER_SORT_KEYS.map((k) => (
+                      <option key={k} value={k}>
+                        Sort: {SORT_LABELS[k]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             </>
           )}
         </div>

@@ -48,3 +48,13 @@ body {
     @apply mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400;
   }
 }
+
+@layer utilities {
+  /* Swipeable tab bars: still scroll sideways, without a desktop scrollbar under them. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}

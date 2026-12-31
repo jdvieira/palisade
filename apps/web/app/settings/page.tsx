@@ -334,7 +334,7 @@ export default function SettingsPage() {
         <Settings className="h-5 w-5 text-ark-accent" /> Settings
       </h1>
 
-      <div ref={tabsRef} role="tablist" className="flex gap-1 overflow-x-auto border-b border-ark-border">
+      <div ref={tabsRef} role="tablist" className="scrollbar-none flex gap-1 overflow-x-auto border-b border-ark-border">
         {TABS.map((t) => (
           <button
             key={t}
@@ -342,7 +342,7 @@ export default function SettingsPage() {
             aria-selected={tab === t}
             data-active={tab === t || undefined}
             onClick={() => changeTab(t)}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm ${
+            className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm sm:py-2 ${
               tab === t ? "border-b-2 border-ark-accent text-slate-100" : "text-slate-400 hover:text-slate-200"
             }`}
           >

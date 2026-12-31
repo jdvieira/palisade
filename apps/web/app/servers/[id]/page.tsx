@@ -471,14 +471,14 @@ export default function ServerDetailPage({ params }: { params: Promise<{ id: str
         />
       )}
 
-      <div ref={tabBar} role="tablist" className="flex gap-1 overflow-x-auto border-b border-ark-border">
+      <div ref={tabBar} role="tablist" className="scrollbar-none flex gap-1 overflow-x-auto border-b border-ark-border">
         {visibleTabs.map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={activeTab === t}
             onClick={() => changeTab(t)}
-            className={`shrink-0 px-4 py-2 text-sm ${
+            className={`shrink-0 px-4 py-3 text-sm sm:py-2 ${
               activeTab === t ? "border-b-2 border-ark-accent text-slate-100" : "text-slate-400 hover:text-slate-200"
             }`}
           >
